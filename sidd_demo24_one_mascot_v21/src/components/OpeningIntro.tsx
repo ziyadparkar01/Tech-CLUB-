@@ -58,7 +58,7 @@ export default function OpeningIntro({ onComplete }: OpeningIntroProps) {
         }
       }}
       aria-hidden={isExiting}
-      className={`fixed inset-0 z-[80] bg-black flex flex-col items-center justify-center select-none transition-all duration-[620ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`fixed inset-0 z-[80] bg-black flex flex-col items-center justify-center select-none transition-[transform,opacity] duration-[620ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isExiting ? 'opacity-0 scale-[1.04] pointer-events-none' : 'opacity-100 scale-100'
       }`}
       style={{ willChange: 'transform, opacity' }}

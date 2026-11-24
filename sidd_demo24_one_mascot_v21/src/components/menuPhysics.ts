@@ -242,9 +242,10 @@ export class World {
       const t = slow ? (this.calm.get(b.id) ?? 0) + h : 0;
       this.calm.set(b.id, t);
       if (t > 0.25 && this.hasFloor) {
-        b.vx *= 0.8;
-        b.vy *= 0.8;
-        b.w *= 0.8;
+        const calmDamp = Math.exp(-40 * h);
+        b.vx *= calmDamp;
+        b.vy *= calmDamp;
+        b.w *= calmDamp;
       }
     }
   }

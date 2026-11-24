@@ -38,7 +38,7 @@ export default function Navbar({ activeSection, onNavigate }: NavbarProps) {
   return (
     <nav className="fixed top-0 left-0 right-0 z-40" aria-label="Main Navigation">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className={`relative z-40 flex items-center justify-between h-14 sm:h-16 rounded-full mt-2 sm:mt-3 px-3 sm:px-5 border transition-all duration-300 ${
+        <div className={`relative z-40 flex items-center justify-between h-14 sm:h-16 rounded-full mt-2 sm:mt-3 px-3 sm:px-5 border transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           open ? 'bg-transparent border-transparent shadow-none' : 'bg-black/80 backdrop-blur-md border-white/12 shadow-lg'
         }`}>
           <button onClick={() => go('home')} className="flex items-center gap-2 group text-left cursor-pointer focus:outline-none" aria-label="B/Stack Home">

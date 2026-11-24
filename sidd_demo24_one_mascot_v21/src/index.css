@@ -4,7 +4,6 @@
   --font-display: 'Bricolage Grotesque', 'Archivo Black', -apple-system, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
-  --font-hand: 'Caveat', cursive;
   --color-ink: #0B0A16;
   --color-paper: #F3F4F8;
   --color-highlighter: #67E8F9;
@@ -35,12 +34,6 @@ code, pre, .font-mono {
   font-family: var(--font-mono);
 }
 
-.font-hand {
-  font-family: var(--font-hand);
-  font-style: italic;
-  letter-spacing: 0.01em;
-}
-
 /* Scoped typography & motion for the Dribbble-styled Bstack landing hero */
 .bstack-landing {
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -53,50 +46,6 @@ code, pre, .font-mono {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-}
-
-@keyframes bstack-float {
-  0%, 100% {
-    transform: translate3d(0, 0px, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(0, -10px, 0) rotate(0.55deg);
-  }
-}
-
-@keyframes bstack-eyelid-blink {
-  0%, 37%, 43%, 79%, 84%, 86%, 91%, 100% {
-    transform: scaleY(0);
-  }
-  40%, 81.5%, 88.5% {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes bstack-blink-slit {
-  0%, 38.5%, 41.5%, 80%, 83%, 87%, 90%, 100% {
-    opacity: 0;
-    transform: scaleX(0.75);
-  }
-  40%, 81.5%, 88.5% {
-    opacity: 0.95;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes bstack-mascot-enter {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.88);
-  }
-  65% {
-    opacity: 1;
-    transform: translate3d(0, -3px, 0) scale(1.015);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
 }
 
 @keyframes bstack-char-reveal {
@@ -137,40 +86,6 @@ code, pre, .font-mono {
   }
 }
 
-.animate-bstack-float {
-  animation: bstack-float 5.2s ease-in-out infinite;
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-}
-
-.bstack-eyelid-top,
-.bstack-eyelid-bottom {
-  transform-box: fill-box;
-  animation: bstack-eyelid-blink 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform;
-}
-
-.bstack-eyelid-top {
-  transform-origin: center top;
-}
-
-.bstack-eyelid-bottom {
-  transform-origin: center bottom;
-}
-
-.bstack-blink-slit {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bstack-blink-slit 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform, opacity;
-}
-
-.animate-bstack-mascot-enter {
-  animation: bstack-mascot-enter 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
-}
-
 .animate-bstack-char {
   display: inline-block;
   animation: bstack-char-reveal 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -179,6 +94,7 @@ code, pre, .font-mono {
 
 .animate-bstack-fade-up {
   animation: bstack-fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
 }
 
 .animate-bstack-marquee {
@@ -240,33 +156,20 @@ code, pre, .font-mono {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-bstack-float,
-  .animate-bstack-mascot-enter,
   .animate-bstack-char,
   .animate-bstack-fade-up,
   .animate-bstack-marquee,
-  .bstack-eyelid-top,
-  .bstack-eyelid-bottom,
-  .bstack-blink-slit,
   .animate-opening-logo,
   .animate-opening-bar,
   .animate-opening-sub {
     animation: none !important;
   }
-  .animate-bstack-mascot-enter,
   .animate-bstack-char,
   .animate-bstack-fade-up,
   .animate-opening-logo,
   .animate-opening-sub {
     opacity: 1 !important;
     transform: none !important;
-  }
-  .bstack-eyelid-top,
-  .bstack-eyelid-bottom {
-    transform: scaleY(0) !important;
-  }
-  .bstack-blink-slit {
-    opacity: 0 !important;
   }
 }
 
@@ -305,18 +208,20 @@ code, pre, .font-mono {
 
 @keyframes gentle-wobble {
   0%, 100% {
-    transform: rotate(0deg) scale(1);
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
   }
   25% {
-    transform: rotate(-0.75deg) scale(1.01);
+    transform: translate3d(0, 0, 0) rotate(-0.75deg) scale(1.01);
   }
   75% {
-    transform: rotate(0.75deg) scale(0.99);
+    transform: translate3d(0, 0, 0) rotate(0.75deg) scale(0.99);
   }
 }
 
 .animate-wobble-subtle {
   animation: gentle-wobble 4s ease-in-out infinite;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 /* ------------------------------------------------------------------

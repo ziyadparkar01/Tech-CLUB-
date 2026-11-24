@@ -77,7 +77,7 @@ export default function BstackHero({ activeSection, onNavigate, ready = true }: 
     >
       {/* Top Navigation Bar */}
       <header
-        className={`relative z-30 w-full transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`relative z-30 w-full transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
           ready ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
         }`}
       >
@@ -119,16 +119,8 @@ export default function BstackHero({ activeSection, onNavigate, ready = true }: 
             })}
           </nav>
 
-          {/* Primary Action */}
-          <div className="hidden md:flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={() => handleNav('join')}
-              className="px-5 py-2.5 rounded-[12px] bg-[#D633A8] hover:bg-[#BA2690] active:scale-[0.98] text-white text-[13.5px] font-semibold tracking-[-0.01em] transition-[background-color,transform] duration-150 whitespace-nowrap shrink-0 shadow-[0_8px_24px_-6px_rgba(214,51,168,0.55)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D633A8]"
-            >
-              Join Club
-            </button>
-          </div>
+          {/* Spacer to keep pill nav centered */}
+          <div className="hidden md:block w-[108px] shrink-0" aria-hidden="true" />
 
           {/* Mobile Menu Trigger */}
           <button
@@ -163,13 +155,6 @@ export default function BstackHero({ activeSection, onNavigate, ready = true }: 
                   </button>
                 );
               })}
-              <button
-                type="button"
-                onClick={() => handleNav('join')}
-                className="mt-2 w-full py-3 rounded-xl bg-[#D633A8] hover:bg-[#BA2690] text-white text-[15px] font-semibold text-center transition-colors duration-150 cursor-pointer"
-              >
-                Join Club
-              </button>
             </nav>
           </div>
         )}
@@ -206,9 +191,6 @@ export default function BstackHero({ activeSection, onNavigate, ready = true }: 
               </div>
             </div>
           </div>
-
-          {/* Mobile breathing space for the centered flying robot */}
-          <div className="lg:hidden h-36 sm:h-44" aria-hidden="true" />
 
           {/* Full-Width Horizontal Scrolling Marquee Strip */}
           <div
@@ -260,10 +242,10 @@ export default function BstackHero({ activeSection, onNavigate, ready = true }: 
                 }`}
                 style={ready ? { animationDelay: '360ms' } : undefined}
               >
-                <p className="font-hand font-semibold text-[26px] sm:text-[31px] leading-[1.18] text-white">
+                <p className="font-medium text-[18px] sm:text-[20px] leading-[1.35] tracking-[-0.02em] text-white">
                   Bosscoder School of Technology&apos;s student tech club.
                 </p>
-                <p className="font-hand font-medium text-[21px] sm:text-[24px] leading-[1.3] text-[#B4BAC8] mt-1.5">
+                <p className="font-normal text-[14.5px] sm:text-[15.5px] leading-[1.55] tracking-[-0.005em] text-[#9CA3AF] mt-2">
                   Just coders, makers &amp; friends building real things together.
                 </p>
               </div>

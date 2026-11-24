@@ -45,12 +45,15 @@ export default function HangingMascot({ color, kick }: Props) {
     };
     window.addEventListener('pointermove', onMove, { passive: true });
 
-    const io = new IntersectionObserver((en) => { vis = en[0].isIntersecting; });
+    const io = new IntersectionObserver((en) => {
+      vis = en[0].isIntersecting;
+      if (vis) last = performance.now();
+    });
     if (rootRef.current) io.observe(rootRef.current);
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       if (!vis || document.hidden) return;
       t += dt;
@@ -58,10 +61,10 @@ export default function HangingMascot({ color, kick }: Props) {
       const target = Math.sin(t * 0.85) * 0.045 + Math.sin(t * 0.37 + 1) * 0.02 + s.cx * 0.16;
       s.w += (-7 * (s.th - target) - 0.9 * s.w) * dt;
       s.th += s.w * dt;
-      // slow twist around the cable, a bit more when it is swinging
+      // slow twist around the cable, frame-rate independent
       const yawT = Math.sin(t * 0.55) * 0.3 + s.cx * 0.35 + s.w * 0.5;
-      s.yaw += (yawT - s.yaw) * Math.min(1, dt * 3);
-      el.style.transform = `perspective(900px) rotateY(${s.yaw}rad) rotateZ(${s.th}rad)`;
+      s.yaw += (yawT - s.yaw) * (1 - Math.exp(-3 * dt));
+      el.style.transform = `translate3d(0,0,0) perspective(900px) rotateY(${s.yaw.toFixed(4)}rad) rotateZ(${s.th.toFixed(4)}rad)`;
     };
     raf = requestAnimationFrame(tick);
     return () => {

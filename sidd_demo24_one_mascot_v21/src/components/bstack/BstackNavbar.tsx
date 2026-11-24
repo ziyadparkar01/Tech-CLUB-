@@ -92,16 +92,8 @@ export default function BstackNavbar({ activeSection, onNavigate }: BstackNavbar
           })}
         </nav>
 
-        {/* Zone 3: Single Primary Action */}
-        <div className="hidden md:flex items-center gap-5 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleSelect('join')}
-            className="px-5 py-2.5 rounded-[12px] bg-[#D633A8] hover:bg-[#BA2690] text-white text-[13.5px] font-semibold tracking-[-0.01em] transition-colors duration-150 whitespace-nowrap shrink-0 shadow-[0_6px_18px_-6px_rgba(214,51,168,0.55)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D633A8]"
-          >
-            Join Club
-          </button>
-        </div>
+        {/* Spacer to keep capsule navigation centered */}
+        <div className="hidden md:block w-[108px] shrink-0" aria-hidden="true" />
 
         {/* Mobile Menu Trigger */}
         <button
@@ -136,13 +128,6 @@ export default function BstackNavbar({ activeSection, onNavigate }: BstackNavbar
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => handleSelect('join')}
-              className="mt-2 w-full py-3 rounded-xl bg-[#D633A8] hover:bg-[#BA2690] text-white text-[15px] font-semibold text-center transition-colors cursor-pointer"
-            >
-              Join Club
-            </button>
           </nav>
         </div>
       )}

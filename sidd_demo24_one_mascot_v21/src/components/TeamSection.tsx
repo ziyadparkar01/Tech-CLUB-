@@ -235,9 +235,9 @@ export default function TeamSection() {
 
       // while dealing the poses follow the timer 1:1; once dealt, the CSS transition returns
       el.style.transition = dealing ? 'none' : '';
-      el.style.opacity = String(op);
+      el.style.opacity = op.toFixed(3);
       el.style.zIndex = String(z);
-      el.style.transform = `translate(${pose.x}px, ${pose.y}px) rotate(${pose.rot}deg) scale(${pose.s})`;
+      el.style.transform = `translate3d(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px, 0) rotate(${pose.rot.toFixed(2)}deg) scale(${pose.s.toFixed(4)})`;
     }
 
     const done = !dealing;

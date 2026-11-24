@@ -28,33 +28,42 @@ export default function AboutSection() {
     return () => observer.disconnect();
   }, []);
 
-  // Flickering number effect
+  // Flickering number effect synced cleanly to requestAnimationFrame
   useEffect(() => {
     if (!inView) return;
 
+    let raf = 0;
     let frames = 0;
+    let lastStep = performance.now();
     const maxFrames = 22;
-    const interval = setInterval(() => {
-      frames++;
-      if (frames < maxFrames) {
-        setCounts({
-          members: `${Math.floor(Math.random() * 80 + 30)}+`,
-          projects: `${Math.floor(Math.random() * 30 + 10)}+`,
-          events: `${Math.floor(Math.random() * 20 + 5)}+`,
-          verticals: `${Math.floor(Math.random() * 6 + 1)}`,
-        });
-      } else {
-        setCounts({
-          members: '140+',
-          projects: '42+',
-          events: '28+',
-          verticals: '4',
-        });
-        clearInterval(interval);
-      }
-    }, 70);
+    const stepMs = 70;
 
-    return () => clearInterval(interval);
+    const tick = (now: number) => {
+      if (now - lastStep >= stepMs) {
+        lastStep = now;
+        frames++;
+        if (frames < maxFrames) {
+          setCounts({
+            members: `${Math.floor(Math.random() * 80 + 30)}+`,
+            projects: `${Math.floor(Math.random() * 30 + 10)}+`,
+            events: `${Math.floor(Math.random() * 20 + 5)}+`,
+            verticals: `${Math.floor(Math.random() * 6 + 1)}`,
+          });
+        } else {
+          setCounts({
+            members: '140+',
+            projects: '42+',
+            events: '28+',
+            verticals: '4',
+          });
+          return;
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [inView]);
 
   return (
@@ -70,7 +79,7 @@ export default function AboutSection() {
         <div className="relative max-w-4xl mx-auto my-12">
           {/* "we are student" */}
           <div
-            className={`inline-block font-hand font-semibold text-2xl sm:text-3xl text-[#B4BAC8] transform -rotate-3 transition-all duration-700 ${
+            className={`inline-block font-mono font-medium text-xs sm:text-sm uppercase tracking-[0.16em] text-[#9CA3AF] transform -rotate-3 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
               inView ? 'translate-y-0 opacity-100 rotate-[-3deg]' : '-translate-y-8 opacity-0 rotate-0'
             }`}
           >
@@ -80,7 +89,7 @@ export default function AboutSection() {
           {/* "BUILDERS" with scribbled doodle loop around it */}
           <div className="relative my-2">
             <h2
-              className={`font-display font-black text-[14vw] sm:text-8xl lg:text-9xl text-[#E6EDF7] tracking-tight transform transition-all duration-700 ${
+              className={`font-display font-black text-[14vw] sm:text-8xl lg:text-9xl text-[#E6EDF7] tracking-tight transform transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
                 inView ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
               }`}
             >
@@ -190,17 +199,17 @@ export default function AboutSection() {
           </div>
         </div>
 
-        {/* Handwritten italic club intro */}
+        {/* Minimalist club intro */}
         <div
-          className={`max-w-3xl mx-auto mt-14 select-text transition-all duration-700 ${
+          className={`max-w-3xl mx-auto mt-14 select-text transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
             inView ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
           }`}
           style={{ transitionDelay: '150ms' }}
         >
-          <p className="font-hand font-semibold text-xl sm:text-2xl text-[#19DC84] mb-2">
+          <p className="font-mono font-medium text-xs sm:text-sm uppercase tracking-[0.16em] text-[#19DC84] mb-3">
             Bosscoder School of Technology
           </p>
-          <p className="font-hand font-medium text-[26px] sm:text-[32px] leading-[1.38] text-[#E6ECF7]">
+          <p className="font-body font-normal text-lg sm:text-[22px] leading-[1.55] tracking-[-0.015em] text-[#E6ECF7]">
             We&apos;re a crew of students who stay up late writing code, wiring hardware, breaking
             prototypes, and shipping things that actually work.
           </p>
@@ -216,7 +225,7 @@ export default function AboutSection() {
             <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
               members
             </div>
-            <div className="font-hand text-lg text-[#B4BAC8] mt-1.5">
+            <div className="font-body text-xs sm:text-[13px] text-[#9CA3AF] mt-1.5">
               coders, makers &amp; night owls
             </div>
           </div>
@@ -229,7 +238,7 @@ export default function AboutSection() {
             <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
               projects built
             </div>
-            <div className="font-hand text-lg text-[#B4BAC8] mt-1.5">
+            <div className="font-body text-xs sm:text-[13px] text-[#9CA3AF] mt-1.5">
               rovers, apps, tools &amp; bots
             </div>
           </div>
@@ -242,7 +251,7 @@ export default function AboutSection() {
             <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
               events & jams
             </div>
-            <div className="font-hand text-lg text-[#B4BAC8] mt-1.5">
+            <div className="font-body text-xs sm:text-[13px] text-[#9CA3AF] mt-1.5">
               hackathons, workshops &amp; jams
             </div>
           </div>
@@ -272,14 +281,14 @@ export default function AboutSection() {
             <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
               verticals
             </div>
-            <div className="font-hand text-lg text-[#B4BAC8] mt-1.5">
+            <div className="font-body text-xs sm:text-[13px] text-[#9CA3AF] mt-1.5">
               Algo · Uild · Hack · Dev
             </div>
           </div>
 
           {/* Hand-drawn arrow with "that's us" note */}
           <div className="hidden lg:flex items-center gap-2 absolute -top-12 right-20 text-[#67E8F9]">
-            <span className="font-hand text-2xl font-semibold">that&apos;s us!</span>
+            <span className="font-mono text-xs uppercase tracking-[0.14em] font-medium">that&apos;s us!</span>
             <svg className="wobble-doodle w-12 h-8" viewBox="0 0 60 30" fill="none">
               <path
                 d="M 5 5 Q 30 8, 48 24 M 36 24 L 50 25 L 48 12"

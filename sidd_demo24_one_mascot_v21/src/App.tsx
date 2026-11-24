@@ -11,7 +11,6 @@ import CustomCursor from './components/CustomCursor';
 import Navbar from './components/Navbar';
 import StageMascot from './components/StageMascot';
 import OpeningIntro from './components/OpeningIntro';
-import FlyingRobot from './components/FlyingRobot';
 import BstackHero from './components/bstack/BstackHero';
 import AboutSection from './components/AboutSection';
 import VerticalsSection from './components/VerticalsSection';
@@ -21,6 +20,7 @@ import TeamSection from './components/TeamSection';
 import FooterSection from './components/FooterSection';
 
 gsap.registerPlugin(ScrollTrigger);
+gsap.config({ force3D: true });
 
 let openingHasPlayed = false;
 
@@ -42,7 +42,6 @@ function HomePage({
   return (
     <main className="relative z-10 w-full overflow-x-clip">
       {showOpening && <OpeningIntro onComplete={handleIntroComplete} />}
-      <FlyingRobot launched={introDone} />
       <BstackHero activeSection={activeSection} onNavigate={onNavigate} ready={introDone} />
       <AboutSection />
       <VerticalsSection onNavigate={onNavigate} />
@@ -83,7 +82,8 @@ function SiteApp() {
     if (prefersReducedMotion) return;
 
     const lenis = new Lenis({
-      lerp: 0.14,
+      lerp: 0.11,
+      wheelMultiplier: 1,
       orientation: 'vertical',
       smoothWheel: true,
       syncTouch: false,

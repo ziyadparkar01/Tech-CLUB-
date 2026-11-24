@@ -26,10 +26,10 @@ export default function FooterSection() {
           <button
             onClick={handleBackToTop}
             data-magnetic="true"
-            className="group relative inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full glass glow-cyan text-[#E6EDF7] font-mono text-xs font-bold uppercase tracking-wider transition-all transform hover:scale-105 cursor-pointer"
+            className="group relative inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full glass glow-cyan text-[#E6EDF7] font-mono text-xs font-bold uppercase tracking-wider transition-[transform,box-shadow,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] transform hover:scale-105 cursor-pointer"
           >
             <Rocket
-              className={`w-4 h-4 text-[#67E8F9] transform transition-transform ${
+              className={`w-4 h-4 text-[#67E8F9] transform transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 rocketAscending ? '-translate-y-8 opacity-0' : 'group-hover:-translate-y-1'
               }`}
             />
@@ -48,7 +48,7 @@ export default function FooterSection() {
         {/* Navigation & Social Links */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 py-8 border-y border-white/10">
           <div className="text-center md:text-left">
-            <p className="font-hand font-semibold text-2xl sm:text-[26px] text-white leading-snug">
+            <p className="font-body font-medium text-base sm:text-lg tracking-[-0.015em] text-white leading-snug">
               Made on campus by students who love to build.
             </p>
             <p className="font-mono text-xs text-[#9CA3AF] mt-1">
@@ -100,7 +100,7 @@ export default function FooterSection() {
           <div>
             © 2026 B/Stack · Bosscoder School of Technology
           </div>
-          <div className="font-hand text-lg text-[#B4BAC8]">
+          <div className="font-mono text-xs text-[#9CA3AF]">
             come say hi at the next jam
           </div>
         </div>

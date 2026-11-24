@@ -11,7 +11,6 @@ import {
   Terminal,
   Trophy,
   GitBranch,
-  ArrowRight,
 } from 'lucide-react';
 
 interface VerticalsSectionProps {
@@ -54,64 +53,24 @@ export default function VerticalsSection({ onNavigate }: VerticalsSectionProps) 
             <h2 className="font-display font-black text-4xl sm:text-6xl text-[#E6EDF7] tracking-tight">
               Four verticals, <span className="text-[#8B5CF6]">one</span> <span className="text-[#1D9E75]">s</span><span className="text-[#D85A30]">t</span><span className="text-[#378ADD]">ack</span>.
             </h2>
-            <p className="mt-4 font-hand font-medium text-2xl sm:text-[28px] leading-[1.35] text-[#C5CBD8]">
+            <p className="mt-4 font-body font-normal text-base sm:text-lg leading-relaxed tracking-[-0.01em] text-[#A1A6B3]">
               Pick your favorite crew — or bounce between code, hardware, and weekend hackathons whenever you like.
             </p>
           </div>
 
           {/* DYNAMIC DESIGN VIEW */}
-          {(
-            <div>
-              <div className="relative max-w-6xl mx-auto">
-                <VerticalStack3D
-                  controlRef={stackCtl}
-                  onFocusChange={setStackFocused}
-                  onJoin={() => onNavigate('join')}
-                />
-              </div>
-
-              {/* Quick Selection Pills below 3D stack */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mt-8 transition-all duration-[600ms] ease-in-out">
-                {(Object.keys(VERTICALS) as Vertical['id'][]).map((vKey) => {
-                  const vert = VERTICALS[vKey];
-                  return (
-                    <button
-                      key={vert.id}
-                      onClick={() => stackCtl.current?.select(vert.id)}
-                      data-cursor="view"
-                      className="glass p-4 rounded-xl text-left hover:-translate-y-1 cursor-pointer group"
-                      style={glowStyle(vert.color)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className="font-display font-black text-lg"
-                          style={{ color: vert.color }}
-                        >
-                          {vert.name}
-                        </span>
-                        <span
-                          className="w-3 h-3 rounded-full"
-                          style={{ backgroundColor: vert.color }}
-                        />
-                      </div>
-                      <div className="font-mono text-[11px] text-[#A7A3C7] uppercase mt-1">
-                        {vert.tagline}
-                      </div>
-                      <div className="mt-3 flex items-center gap-1 font-mono text-[10px] font-bold text-[#E6EDF7] group-hover:text-[#67E8F9]">
-                        <span>Dive in</span>
-                        <ArrowRight className="w-3 h-3 transform group-hover:translate-x-1 transition-transform" />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <div className="relative max-w-6xl mx-auto">
+            <VerticalStack3D
+              controlRef={stackCtl}
+              onFocusChange={setStackFocused}
+              onJoin={() => onNavigate('join')}
+            />
+          </div>
 
         </div>
       ) : (
         /* DETAIL VIEW: Dive in when layer clicked */
-        <div className="w-full animate-fadeIn transition-all duration-500">
+        <div className="w-full animate-bstack-fade-up">
           {/* Back link */}
           <button
             onClick={() => setSelectedVerticalId(null)}
@@ -174,14 +133,14 @@ export default function VerticalsSection({ onNavigate }: VerticalsSectionProps) 
             <div className="mt-8 flex flex-wrap gap-4">
               <button
                 onClick={() => onNavigate('join')}
-                className="px-6 py-3 rounded-full font-display font-bold text-xs uppercase tracking-wider text-[#E6EDF7] transition-all hover:scale-105 shadow-lg cursor-pointer"
+                className="px-6 py-3 rounded-full font-display font-bold text-xs uppercase tracking-wider text-[#E6EDF7] transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 shadow-lg cursor-pointer"
                 style={{ backgroundColor: selectedVertical.color }}
               >
                 Join {selectedVertical.name}
               </button>
               <button
                 onClick={() => setSelectedVerticalId(null)}
-                className="px-6 py-3 rounded-full font-mono font-bold text-xs uppercase tracking-wider text-[#E6EDF7] bg-white/10 hover:bg-white/20 transition-all cursor-pointer"
+                className="px-6 py-3 rounded-full font-mono font-bold text-xs uppercase tracking-wider text-[#E6EDF7] bg-white/10 hover:bg-white/20 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer"
               >
                 Switch Vertical
               </button>

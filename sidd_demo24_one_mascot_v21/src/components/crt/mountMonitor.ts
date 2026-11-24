@@ -91,7 +91,7 @@ export async function mountMonitor(stage: HTMLDivElement, getState: () => Screen
   try {
     signal.throwIfAborted();
     if (!screenCandidate?.isMesh) throw Error('Monitor screen mesh is missing');
-    renderer = new WebGLRenderer({ alpha: true, antialias: true });
+    renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
   } catch (error) {
     disposeModel();
     throw error;
@@ -166,8 +166,11 @@ export async function mountMonitor(stage: HTMLDivElement, getState: () => Screen
   const cabinetKeys = Object.entries(keyCenters).map(([key, x]) => ({
     button: stage.querySelector<HTMLButtonElement>(`[data-crt-key="${key}"]`),
     x,
+    lastLeft: -999,
+    lastTop: -999,
   }));
   const cubes = createCubeBackground();
+  let cubeTick = 0;
   let lastCubeFrame = -1;
   let lastScreen: ScreenState | undefined;
   let position = getState().position;
@@ -203,16 +206,19 @@ export async function mountMonitor(stage: HTMLDivElement, getState: () => Screen
     const center = Math.max(0, (innerHeight - viewHeight) / 2);
     return Math.max(0, Math.min(1, (entry - rect.top - verticalGutter) / (entry - center)));
   };
-  const approach = (from: number, to: number) =>
-    prefersReducedMotion.matches || Math.abs(from - to) < .002 ? to : from + (to - from) * .24;
-
   function render(now: number) {
     frame = 0;
     const ratio = stage.clientWidth / viewHeight;
     if (!Number.isFinite(ratio) || ratio <= 0) return;
+    const dt = lastFrameTime === undefined ? 8.33 : Math.min(40, Math.max(1, now - lastFrameTime));
+    lastFrameTime = now;
+    const damp = (from: number, to: number, duration: number, eps = .001) =>
+      prefersReducedMotion.matches || Math.abs(from - to) < eps
+        ? to
+        : from + (to - from) * (1 - Math.exp(-dt / duration));
     const state = getState();
     const entranceTarget = state.showEvents ? 1 : progress();
-    entrance = approach(entrance, entranceTarget);
+    entrance = damp(entrance, entranceTarget, 60, .0015);
     const focusTarget = state.showEvents && entrance >= .97 ? 1 : 0;
     if (focusMotion.to !== focusTarget) {
       focusMotion = { from: focus, to: focusTarget, started: now };
@@ -220,8 +226,8 @@ export async function mountMonitor(stage: HTMLDivElement, getState: () => Screen
     const elapsed = prefersReducedMotion.matches ? 1 : Math.min(1, (now - focusMotion.started) / 780);
     const eased = elapsed * elapsed * (3 - 2 * elapsed);
     focus = elapsed === 1 ? focusTarget : focusMotion.from + (focusTarget - focusMotion.from) * eased;
-    grab.x = approach(grab.x, grab.targetX);
-    grab.y = approach(grab.y, grab.targetY);
+    grab.x = damp(grab.x, grab.targetX, 60, .0015);
+    grab.y = damp(grab.y, grab.targetY, 60, .0015);
     const pose = scrollPose(entrance, ratio, focus, grab.x, grab.y);
     monitor.rotation.set(grab.y * .22, grab.x * .65, -grab.x * .06);
     monitor.position.set(pose.x + grab.x * .28, grab.y * .12, 0);
@@ -234,12 +240,6 @@ export async function mountMonitor(stage: HTMLDivElement, getState: () => Screen
     if (lastScreen?.page === null && state.page !== null) {
       pagePosition = state.page;
     }
-    const dt = lastFrameTime === undefined ? 16.7 : Math.min(40, now - lastFrameTime);
-    lastFrameTime = now;
-    const damp = (from: number, to: number, duration: number) =>
-      prefersReducedMotion.matches || Math.abs(from - to) < .001
-        ? to
-        : from + (to - from) * (1 - Math.exp(-dt / duration));
     const previousPosition = position;
     const previousPagePosition = pagePosition;
     position = damp(position, state.position, 135);
@@ -257,9 +257,7 @@ export async function mountMonitor(stage: HTMLDivElement, getState: () => Screen
       hover = amount === 0 ? undefined : { ...hover, amount };
     }
     const pageTarget = state.page ?? pagePosition;
-    pagePosition = prefersReducedMotion.matches || Math.abs(pagePosition - pageTarget) < .001
-      ? pageTarget
-      : pagePosition + (pageTarget - pagePosition) * (1 - Math.exp(-dt / 145));
+    pagePosition = damp(pagePosition, pageTarget, 145);
     const speed = ((position - previousPosition) + (pagePosition - previousPagePosition)) * 1000 / dt;
     motion = damp(motion, Math.max(-1, Math.min(1, speed * .16)), 100);
     glass.setFrame(prefersReducedMotion.matches ? 0 : now / 1000, motion);
@@ -278,9 +276,9 @@ export async function mountMonitor(stage: HTMLDivElement, getState: () => Screen
     }
     const tracking = !state.powered || prefersReducedMotion.matches ? 1 : Math.min(1, (now - tuneStarted) / 260);
     glass.setTracking(tracking, tuneDirection);
-    // Match the reference motion at the display refresh rate while the monitor is visible.
+    // Run at full native display refresh rate (120fps+) while visible and powered.
     const cubeFrame = stageVisible && state.powered && !prefersReducedMotion.matches && !document.hidden
-      ? Math.floor(now / (1000 / 60)) : 0;
+      ? ++cubeTick : 0;
     if (lastCubeFrame !== cubeFrame || !lastScreen || lastScreen.arcade !== display.arcade || lastScreen.events !== display.events || lastScreen.position !== position ||
       lastScreen.selected !== state.selected || lastScreen.page !== state.page ||
       lastScreen.pagePosition !== pagePosition || lastScreen.detailMix !== detailMix ||
@@ -294,11 +292,17 @@ export async function mountMonitor(stage: HTMLDivElement, getState: () => Screen
       lastScreen = display;
     }
     renderer.render(scene, camera);
-    for (const { button, x } of cabinetKeys) {
-      if (!button) continue;
-      local.set(x, .748, 1.49).applyMatrix4(monitor.matrixWorld).project(camera);
-      button.style.left = `${(local.x + 1) * 50}%`;
-      button.style.top = `${(1 - local.y) * 50}%`;
+    for (const key of cabinetKeys) {
+      if (!key.button) continue;
+      local.set(key.x, .748, 1.49).applyMatrix4(monitor.matrixWorld).project(camera);
+      const nextLeft = (local.x + 1) * 50;
+      const nextTop = (1 - local.y) * 50;
+      if (Math.abs(nextLeft - key.lastLeft) > .04 || Math.abs(nextTop - key.lastTop) > .04) {
+        key.lastLeft = nextLeft;
+        key.lastTop = nextTop;
+        key.button.style.left = `${nextLeft.toFixed(2)}%`;
+        key.button.style.top = `${nextTop.toFixed(2)}%`;
+      }
     }
     if ((stageVisible && state.powered && !prefersReducedMotion.matches && !document.hidden) ||
       detailMix !== detailTarget || motion !== 0 || position !== state.position ||

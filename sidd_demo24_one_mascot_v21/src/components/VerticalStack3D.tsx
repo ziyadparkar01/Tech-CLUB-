@@ -138,8 +138,8 @@ function init(container: HTMLElement, api: any, onFocusChange?: (focused: boolea
     const stage=container;
     const scene=new T.Scene();
     const cam=new T.PerspectiveCamera(38,1,.1,150);
-    const ren=new T.WebGLRenderer({antialias:!coarse,alpha:true});ren.setClearColor(0x000000,0);
-    ren.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));
+    const ren=new T.WebGLRenderer({antialias:!coarse,alpha:true,powerPreference:'high-performance'});ren.setClearColor(0x000000,0);
+    ren.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:1.75));
     ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1;
     ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;
     stage.appendChild(ren.domElement);
@@ -158,7 +158,7 @@ function init(container: HTMLElement, api: any, onFocusChange?: (focused: boolea
 
     scene.add(new T.HemisphereLight(0xcfd8ff,0x2a2236,.35*PI));
     const key=new T.DirectionalLight(0xfff3e4,1.1*PI);key.position.set(6,12,8);key.castShadow=true;
-    Object.assign(key.shadow.camera,{left:-8,right:8,top:10,bottom:-8,near:1,far:40});key.shadow.mapSize.set(coarse?1024:2048,coarse?1024:2048);key.shadow.bias=-.0004;key.shadow.normalBias=.03;scene.add(key);
+    Object.assign(key.shadow.camera,{left:-8,right:8,top:10,bottom:-8,near:1,far:40});key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;key.shadow.normalBias=.03;scene.add(key);
     const rim=new T.DirectionalLight(0x9db4ff,.5*PI);rim.position.set(-8,5,-8);scene.add(rim);
 
     // name plates: dark plate, border in the vertical's colour, white lettering
@@ -382,56 +382,60 @@ function init(container: HTMLElement, api: any, onFocusChange?: (focused: boolea
      else if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(hov||V[0].id)}});
 
     on(window,'keydown',(e)=>{if(e.key==='Escape')closeSel()});
-    function size(){const w=stage.clientWidth||600,h=stage.clientHeight||600;ren.setSize(w,h,false);cam.aspect=w/h;
-     narrow=w/h<.9;bx=0;by=narrow?3:2.2;bz=narrow?28:18;ly=narrow?.6:.3;cam.updateProjectionMatrix()}
-    function fittedFocusFrame(){
-     const bounds=new T.Box3().setFromObject(stack);bounds.expandByObject(ped);
-     const dims=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
-     const tanV=Math.tan(T.MathUtils.degToRad(cam.fov/2)),tanH=tanV*cam.aspect;
-     const vertical=(dims.y*.5)/Math.max(tanV,.001);
-     const horizontal=(dims.x*.5)/Math.max(tanH,.001);
-     // Fit the complete tower with a small safety margin, without adding
-     // unnecessary depth padding that makes the model look tiny.
-     return {distance:Math.max(vertical,horizontal)/.94,centerY:center.y};
+    on(document,'visibilitychange',()=>{if(!document.hidden)last=performance.now()});
+    const baseBounds=new T.Box3().setFromObject(stack).expandByObject(ped);
+    const towerDims=baseBounds.getSize(new T.Vector3()),towerCenter=baseBounds.getCenter(new T.Vector3());
+    let focusDistance=18;
+    function recomputeFocus(){
+     const tanV=Math.tan(T.MathUtils.degToRad(55/2)),tanH=tanV*cam.aspect;
+     const vertical=(towerDims.y*.5)/Math.max(tanV,.001);
+     const horizontal=(towerDims.x*.5)/Math.max(tanH,.001);
+     focusDistance=Math.max(vertical,horizontal)/.94;
     }
+    function size(){const w=stage.clientWidth||600,h=stage.clientHeight||600;ren.setSize(w,h,false);cam.aspect=w/h;
+     narrow=w/h<.9;bx=0;by=narrow?3:2.2;bz=narrow?28:18;ly=narrow?.6:.3;recomputeFocus();cam.updateProjectionMatrix()}
     const ro=new ResizeObserver(size);ro.observe(stage);size();cz=bz;cy=by;cly=ly;cam.position.set(bx,by,bz);
-    const io=new IntersectionObserver((en)=>{vis=en[0].isIntersecting});io.observe(stage);
+    const io=new IntersectionObserver((en)=>{vis=en[0].isIntersecting;if(vis)last=performance.now()});io.observe(stage);
 
-    function tick(){
+    function tick(now){
      if(dead)return;raf=requestAnimationFrame(tick);
-     const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+     const ts=typeof now==='number'?now:performance.now();
+     const dt=Math.min(.05,Math.max(.001,(ts-last)/1000));last=ts;t+=dt;
      if(!vis||document.hidden)return;
-     if(!drag){rotY+=vel*dt+(reduce?0:(sel?.05:.12)*dt);vel*=.94;rotX*=.92}
+     // Frame-rate-independent smoothing calibrated to identical feel at 60Hz, 120Hz, 144Hz & 240Hz
+     const dt60=dt*60;
+     const exp=(k60)=>1-Math.pow(1-k60,dt60);
+     if(!drag){rotY+=vel*dt+(reduce?0:(sel?.05:.12)*dt);vel*=Math.pow(.94,dt60);rotX*=Math.pow(.92,dt60)}
      stack.rotation.y=rotY;stack.rotation.x=rotX;
-     const k=reduce?1:.07,sb=sel?bands[idx(sel)]:null;
-     const focusFrame=sb?fittedFocusFrame():null;
-     const focusTargetY=sb?focusFrame.centerY:ly;
-     const zoomTarget=sb?Math.max(narrow?10:8.5,focusFrame.distance*1.015):bz;
+     const k=reduce?1:exp(.07),sb=sel?bands[idx(sel)]:null;
+     const focusTargetY=sb?towerCenter.y:ly;
+     const zoomTarget=sb?Math.max(narrow?10:8.5,focusDistance*1.015):bz;
      const targetFov=sb?55:38;
-     cam.fov+=(targetFov-cam.fov)*k;cam.updateProjectionMatrix();
-     cz+=(zoomTarget-cz)*k;cy+=((sb?focusFrame.centerY+1.1:by)-cy)*k;
+     if(Math.abs(targetFov-cam.fov)>.0005){cam.fov+=(targetFov-cam.fov)*k;cam.updateProjectionMatrix()}else if(cam.fov!==targetFov){cam.fov=targetFov;cam.updateProjectionMatrix()}
+     cz+=(zoomTarget-cz)*k;cy+=((sb?towerCenter.y+1.1:by)-cy)*k;
      cly+=(focusTargetY-cly)*k;
      cox+=((sb&&!narrow?2.4:0)-cox)*k;cam.position.set(cox+(reduce?0:px*.9),cy-(reduce?0:py*.5),cz);cam.lookAt(cox,cly,0);
      const foc=sel||hov,hi=bands.findIndex((x)=>x.v.id===foc),gap=sel?.7:.32;
+     const k12=exp(.12),k05=exp(.05),k06=exp(.06),k08=exp(.08),k10=exp(.1);
      bands.forEach((b,bi)=>{const o=foc===b.v.id;
-      b.lift+=((o?.12:hi<0?0:bi<hi?gap:-gap)-b.lift)*.12;b.glow+=((o?(sel?1.9:1.6):foc?.6:1)-b.glow)*.12;
+      b.lift+=((o?.12:hi<0?0:bi<hi?gap:-gap)-b.lift)*k12;b.glow+=((o?(sel?1.9:1.6):foc?.6:1)-b.glow)*k12;
       if(b.flash!==undefined){b.flash+=dt;b.glow+=Math.max(0,1-b.flash*2.5);if(b.flash>.5)b.flash=undefined}
-      b.kick+=(0-b.kick)*.05;
-      const spd=o?.15:foc?1.5:1;b.sp+=(spd-b.sp)*.06;
-      if(!reduce)b.rot+=b.dir*(.32*dt+push)*b.sp;
+      b.kick+=(0-b.kick)*k05;
+      const spd=o?.15:foc?1.5:1;b.sp+=(spd-b.sp)*k06;
+      if(!reduce)b.rot+=b.dir*(.32*dt+push*dt60)*b.sp;
       const fy=reduce?0:Math.sin(t*.9+b.off)*.11;
       b.holder.position.y=b.y+b.lift+fy;
-      b.ox+=((reduce?0:px*.35*(bi-1.5))-b.ox)*.08;b.rx+=((reduce?0:py*.22)-b.rx)*.08;b.rz+=((reduce?0:px*.18)-b.rz)*.08;
+      b.ox+=((reduce?0:px*.35*(bi-1.5))-b.ox)*k08;b.rx+=((reduce?0:py*.22)-b.rx)*k08;b.rz+=((reduce?0:px*.18)-b.rz)*k08;
       b.holder.position.x=b.ox;b.holder.rotation.z=tilt[bi]+b.rz;b.holder.rotation.x=tilt[bi]*.5+b.rx;
       b.spin.rotation.y=b.rot+b.kick;
       b.apply(b.glow);if(b.upd)b.upd(t,dt)});
      const act=sel||hov;
      orb.scale.setScalar(1+(reduce?0:Math.sin(t*2.2)*.07)+(act?.18:0));orbMat.emissiveIntensity=1.2+(act?.8:0);
-     cursorLight.position.set(px*16,2-py*10,9);cursorLight.intensity+=((reduce||coarse?0:120)-cursorLight.intensity)*.1;
+     cursorLight.position.set(px*16,2-py*10,9);cursorLight.intensity+=((reduce||coarse?0:120)-cursorLight.intensity)*k10;
      if(ping>=0){ping+=dt;const f=Math.min(1,ping/.9);pingMesh.position.y=pingBand.y+pingBand.lift;pingMesh.scale.setScalar(1+f*.55);pingM.opacity=(1-f)*.8;if(f>=1){ping=-1;pingM.opacity=0}}
-     push*=.9;
+     push*=Math.pow(.9,dt60);
      ren.render(scene,cam)}
-    tick();
+    raf=requestAnimationFrame(tick);
 
     return ()=>{
      dead=true;cancelAnimationFrame(raf);clearTimeout(timer);io.disconnect();ro.disconnect();cleanup.forEach((f)=>f());

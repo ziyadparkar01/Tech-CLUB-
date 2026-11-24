@@ -70,10 +70,10 @@ function DescPanel({
       }}
     >
       <div
-        className="relative"
+        className="relative will-change-transform"
         style={{
           transformOrigin: '50% 100%',
-          transform: `rotateX(${tumble}deg) rotateZ(${spin}deg) translateY(${(1 - enter) * 40 - fade * 30}px)`,
+          transform: `translate3d(0, ${(1 - enter) * 40 - fade * 30}px, 0) rotateX(${tumble}deg) rotateZ(${spin}deg)`,
           filter: fade > 0 ? `blur(${fade * 5}px)` : undefined,
         }}
       >
@@ -461,7 +461,7 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
         <button
           key={tab}
           onClick={() => setActiveFilter(tab)}
-          className={`px-3.5 py-1 rounded-full text-[11px] font-mono transition-all cursor-pointer ${
+          className={`px-3.5 py-1 rounded-full text-[11px] font-mono transition-[background-color,color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${
             activeFilter === tab
               ? 'bg-[#67E8F9]/20 text-[#67E8F9] border border-[#67E8F9]/60 shadow-[0_0_18px_rgba(103,232,249,0.45)]'
               : 'glass-chip text-[#A7A3C7] hover:text-[#E6EDF7]'
@@ -499,16 +499,16 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
     if (o <= 0.01) return null;
     const rgb = hexToRgb(proj.verticalColor);
     return (
-      <div key={`bg-${proj.id}`} className="absolute inset-0 pointer-events-none overflow-hidden" style={{ opacity: o }}>
+      <div key={`bg-${proj.id}`} className="absolute inset-0 pointer-events-none overflow-hidden will-change-[opacity]" style={{ opacity: o }}>
         <div className={`absolute inset-0 bg-gradient-to-br ${proj.previewGradient}`} />
         <div
-          className="absolute flex items-center justify-center"
+          className="absolute flex items-center justify-center will-change-transform"
           style={{
             inset: '-20%',
             filter: `blur(${listMode ? 18 : 58}px) saturate(1.35)`,
-            transform: `scale(${listMode ? 1.45 : 1.15}) rotate(${i % 2 === 0 ? -6 : 6}deg)`,
+            transform: `translate3d(0,0,0) scale(${listMode ? 1.45 : 1.15}) rotate(${i % 2 === 0 ? -6 : 6}deg)`,
             opacity: listMode ? 0.8 : 0.6,
-            transition: 'filter .7s ease, transform .7s ease, opacity .7s ease',
+            transition: 'filter .6s cubic-bezier(.16,1,.3,1), transform .6s cubic-bezier(.16,1,.3,1), opacity .6s cubic-bezier(.16,1,.3,1)',
           }}
         >
           <div style={{ width: 'min(110vw, 150vh)', aspectRatio: '4 / 3' }}>{renderIllustration(proj.illustrationSvg, proj.verticalColor)}</div>
@@ -600,7 +600,7 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
                     top: spots.t,
                     width: spots.w,
                     aspectRatio: '4 / 3',
-                    transform: `translateY(${-introD * (80 + i * 50)}px) rotate(${(i - 2) * 2.5}deg)`,
+                    transform: `translate3d(0, ${-introD * (80 + i * 50)}px, 0) rotate(${(i - 2) * 2.5}deg)`,
                     ...glowStyle(proj.verticalColor),
                   }}
                 >
@@ -608,7 +608,7 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
                 </div>
               );
             })}
-            <div className="absolute left-[8%] lg:left-[6%] top-[26%] max-w-[84vw] lg:max-w-[36vw] pr-6" style={{ transform: `translateY(${-introD * 60}px)` }}>
+            <div className="absolute left-[8%] lg:left-[6%] top-[26%] max-w-[84vw] lg:max-w-[36vw] pr-6 will-change-transform" style={{ transform: `translate3d(0, ${-introD * 60}px, 0)` }}>
               <p className="text-[#E6EDF7] text-4xl sm:text-5xl lg:text-6xl leading-[1.05]" style={{ ...SERIF, textShadow: '0 0 40px rgba(139,92,246,0.55)' }}>
                 We don&apos;t build what it looks like, we build what it <em>does</em>.
               </p>
@@ -737,7 +737,7 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
             <span className="flex items-center gap-2 uppercase">
               scroll
               <span className="inline-block w-16 h-px bg-white/20 relative overflow-hidden">
-                <span className="absolute inset-y-0 left-0 bg-[#67E8F9]" style={{ width: `${p * 100}%` }} />
+                <span className="absolute inset-0 bg-[#67E8F9] origin-left will-change-transform" style={{ transform: `scaleX(${p})` }} />
               </span>
               {Math.round(p * 100)}%
             </span>

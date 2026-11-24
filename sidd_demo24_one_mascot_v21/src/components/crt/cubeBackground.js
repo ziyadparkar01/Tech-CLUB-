@@ -217,6 +217,7 @@ export function createCubeBackground() {
   const gl = canvas.getContext('webgl2', {
     alpha: true, premultipliedAlpha: true, antialias: true,
     depth: true, stencil: false, preserveDrawingBuffer: true,
+    powerPreference: 'high-performance',
   });
   const shader = gl ? link(gl) : null;
   if (!gl || !shader) {

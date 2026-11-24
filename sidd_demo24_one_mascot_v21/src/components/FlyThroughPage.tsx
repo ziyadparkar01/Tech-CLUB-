@@ -77,17 +77,31 @@ export default function FlyThroughPage() {
       if (hint) hint.style.opacity = (1 - clamp(p * 12)).toFixed(3);
     };
 
-    const loop = () => {
-      shown += (target - shown) * (reduce ? 1 : 0.09); // glide toward the scroll position
-      if (Math.abs(target - shown) < 0.0002) shown = target;
-      render(shown);
+    let lastTime = performance.now();
+    let rendered = -1;
+    const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      if (document.hidden) {
+        lastTime = now;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const alpha = reduce ? 1 : 1 - Math.exp(-5.65 * dt);
+      shown += (target - shown) * alpha;
+      if (Math.abs(target - shown) < 0.00015) shown = target;
+      if (shown !== rendered) {
+        rendered = shown;
+        render(shown);
+      }
     };
 
     window.scrollTo(0, 0);
     read();
     shown = target;
-    loop();
+    render(shown);
+    rendered = shown;
+    raf = requestAnimationFrame(loop);
     window.addEventListener('scroll', read, { passive: true });
     window.addEventListener('resize', read);
     return () => {

@@ -43,9 +43,6 @@ export default function BstackFooter({ onNavigate }: BstackFooterProps) {
             <button type="button" onClick={() => onNavigate('crew')} className="hover:text-[#0D0E12] transition-colors cursor-pointer">
               Crew
             </button>
-            <button type="button" onClick={() => onNavigate('join')} className="hover:text-[#D633A8] transition-colors cursor-pointer">
-              Join Club
-            </button>
           </nav>
 
           <button

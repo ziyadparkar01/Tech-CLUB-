@@ -169,11 +169,20 @@ export default function CrtEventBrowser({ events }: Props) {
 
   useEffect(() => {
     if ((view !== 'pong' && view !== 'breakout') || !powered || paddle.status !== 'running') return;
-    const timer = window.setInterval(() => setPaddle(current => {
-      const moved = movePaddle(current, current.paddle + paddleDirection.current * 320 * .02);
-      return stepPaddleGame(moved, .02);
-    }), 20);
-    return () => window.clearInterval(timer);
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      setPaddle(current => {
+        if (current.status !== 'running') return current;
+        const moved = movePaddle(current, current.paddle + paddleDirection.current * 320 * dt);
+        return stepPaddleGame(moved, dt);
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [view, powered, paddle.status]);
 
   useEffect(() => {

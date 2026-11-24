@@ -45,15 +45,15 @@ export default function CustomCursor() {
     let lastTime = performance.now();
 
     const animateRing = (now: number) => {
-      const dt = Math.min(32, now - lastTime);
+      const dt = Math.min(32, Math.max(1, now - lastTime));
       lastTime = now;
-      // Frame-rate independent smoothing (feels identical at 60Hz, 120Hz, 240Hz)
-      const ease = 1 - Math.pow(0.001, dt / 1000);
-      ringX.current += (mouseX.current - ringX.current) * Math.min(0.45, ease * 0.42);
-      ringY.current += (mouseY.current - ringY.current) * Math.min(0.45, ease * 0.42);
+      // Frame-rate-independent exponential smoothing (silky at 60Hz, 120Hz, 240Hz)
+      const alpha = 1 - Math.exp(-16 * (dt / 1000));
+      ringX.current += (mouseX.current - ringX.current) * alpha;
+      ringY.current += (mouseY.current - ringY.current) * alpha;
 
       if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${ringX.current}px, ${ringY.current}px, 0)`;
+        ringRef.current.style.transform = `translate3d(${ringX.current.toFixed(2)}px, ${ringY.current.toFixed(2)}px, 0)`;
       }
 
       if (activeRef.current) {
@@ -232,7 +232,7 @@ export default function CustomCursor() {
         {/* Default / Pointer ring */}
         {!cursorType && (
           <div
-            className={`rounded-full border border-[#67E8F9]/60 transition-all duration-200 ${
+            className={`rounded-full border border-[#67E8F9]/60 transition-[width,height,transform,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
               isPointer ? 'w-12 h-12 -ml-2 -mt-2 bg-[#67E8F9]/15 scale-110' : 'w-8 h-8 scale-100'
             }`}
           />
