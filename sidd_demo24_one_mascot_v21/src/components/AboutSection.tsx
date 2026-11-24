@@ -70,7 +70,7 @@ export default function AboutSection() {
         <div className="relative max-w-4xl mx-auto my-12">
           {/* "we are student" */}
           <div
-            className={`inline-block font-mono text-sm sm:text-base md:text-lg text-[#A7A3C7] uppercase tracking-wider transform -rotate-3 transition-all duration-700 ${
+            className={`inline-block font-hand font-semibold text-2xl sm:text-3xl text-[#B4BAC8] transform -rotate-3 transition-all duration-700 ${
               inView ? 'translate-y-0 opacity-100 rotate-[-3deg]' : '-translate-y-8 opacity-0 rotate-0'
             }`}
           >
@@ -190,21 +190,19 @@ export default function AboutSection() {
           </div>
         </div>
 
-        {/* Concise Bosscoder School of Technology Tech Club Intro */}
+        {/* Handwritten italic club intro */}
         <div
           className={`max-w-3xl mx-auto mt-14 select-text transition-all duration-700 ${
             inView ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
           }`}
           style={{ transitionDelay: '150ms' }}
         >
-          <p className="font-mono text-xs tracking-[0.14em] uppercase text-[#19DC84] mb-3">
-            Bosscoder School of Technology · Tech Club
+          <p className="font-hand font-semibold text-xl sm:text-2xl text-[#19DC84] mb-2">
+            Bosscoder School of Technology
           </p>
-          <p className="text-[16px] sm:text-[18px] leading-[1.65] text-[#C5CBD8]">
-            B/Stack is the student-led tech club of{' '}
-            <span className="text-white font-medium">Bosscoder School of Technology</span>—a campus
-            community built around coding, innovation, and hands-on collaboration across software,
-            hardware, algorithms, and hackathons.
+          <p className="font-hand font-medium text-[26px] sm:text-[32px] leading-[1.38] text-[#E6ECF7]">
+            We&apos;re a crew of students who stay up late writing code, wiring hardware, breaking
+            prototypes, and shipping things that actually work.
           </p>
         </div>
 
@@ -218,8 +216,8 @@ export default function AboutSection() {
             <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
               members
             </div>
-            <div className="text-[11px] text-[#A7A3C7] font-mono mt-2">
-              across computer science & engineering
+            <div className="font-hand text-lg text-[#B4BAC8] mt-1.5">
+              coders, makers &amp; night owls
             </div>
           </div>
 
@@ -231,8 +229,8 @@ export default function AboutSection() {
             <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
               projects built
             </div>
-            <div className="text-[11px] text-[#A7A3C7] font-mono mt-2">
-              rovers, compilers, IoT & OSS
+            <div className="font-hand text-lg text-[#B4BAC8] mt-1.5">
+              rovers, apps, tools &amp; bots
             </div>
           </div>
 
@@ -244,8 +242,8 @@ export default function AboutSection() {
             <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
               events & jams
             </div>
-            <div className="text-[11px] text-[#A7A3C7] font-mono mt-2">
-              hackathons, workshops & battles
+            <div className="font-hand text-lg text-[#B4BAC8] mt-1.5">
+              hackathons, workshops &amp; jams
             </div>
           </div>
 
@@ -274,14 +272,14 @@ export default function AboutSection() {
             <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
               verticals
             </div>
-            <div className="text-[11px] text-[#A7A3C7] font-mono mt-2">
+            <div className="font-hand text-lg text-[#B4BAC8] mt-1.5">
               Algo · Uild · Hack · Dev
             </div>
           </div>
 
           {/* Hand-drawn arrow with "that's us" note */}
           <div className="hidden lg:flex items-center gap-2 absolute -top-12 right-20 text-[#67E8F9]">
-            <span className="font-mono text-xs font-bold">that&apos;s us!</span>
+            <span className="font-hand text-2xl font-semibold">that&apos;s us!</span>
             <svg className="wobble-doodle w-12 h-8" viewBox="0 0 60 30" fill="none">
               <path
                 d="M 5 5 Q 30 8, 48 24 M 36 24 L 50 25 L 48 12"

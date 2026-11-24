@@ -255,16 +255,16 @@ export default function BstackHero({ activeSection, onNavigate, ready = true }: 
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-10">
               {/* Bottom-Left Bosscoder School of Technology Tech Club Intro */}
               <div
-                className={`relative z-10 max-w-[360px] lg:max-w-[330px] xl:max-w-[365px] ${
+                className={`relative z-10 max-w-[380px] lg:max-w-[355px] xl:max-w-[400px] ${
                   ready ? 'animate-bstack-fade-up' : 'opacity-0'
                 }`}
                 style={ready ? { animationDelay: '360ms' } : undefined}
               >
-                <p className="text-[18px] sm:text-[20px] leading-[1.35] font-medium text-white tracking-[-0.015em]">
-                  Bosscoder School of Technology Tech Club.
+                <p className="font-hand font-semibold text-[26px] sm:text-[31px] leading-[1.18] text-white">
+                  Bosscoder School of Technology&apos;s student tech club.
                 </p>
-                <p className="text-[15.5px] sm:text-[16.5px] leading-[1.5] text-[#9CA3AF] mt-2">
-                  Where student builders code, collaborate, and innovate together.
+                <p className="font-hand font-medium text-[21px] sm:text-[24px] leading-[1.3] text-[#B4BAC8] mt-1.5">
+                  Just coders, makers &amp; friends building real things together.
                 </p>
               </div>
 

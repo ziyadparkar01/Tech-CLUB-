@@ -4,6 +4,7 @@
   --font-display: 'Bricolage Grotesque', 'Archivo Black', -apple-system, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+  --font-hand: 'Caveat', cursive;
   --color-ink: #0B0A16;
   --color-paper: #F3F4F8;
   --color-highlighter: #67E8F9;
@@ -32,6 +33,12 @@ h1, h2, h3, .font-display {
 
 code, pre, .font-mono {
   font-family: var(--font-mono);
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+  font-style: italic;
+  letter-spacing: 0.01em;
 }
 
 /* Scoped typography & motion for the Dribbble-styled Bstack landing hero */

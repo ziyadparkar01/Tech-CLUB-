@@ -16,6 +16,7 @@ export default function FooterSection() {
 
   return (
     <footer
+      id="contact"
       className="relative w-full pt-20 pb-12 border-t border-white/10 bg-[#000000] select-none"
       aria-label="Site Footer"
     >
@@ -47,10 +48,10 @@ export default function FooterSection() {
         {/* Navigation & Social Links */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 py-8 border-y border-white/10">
           <div className="text-center md:text-left">
-            <p className="font-body text-sm text-[#E6EDF7] font-semibold">
-              {CLUB_META.heroSubtitle}
+            <p className="font-hand font-semibold text-2xl sm:text-[26px] text-white leading-snug">
+              Made on campus by students who love to build.
             </p>
-            <p className="font-mono text-xs text-[#A7A3C7] mt-1">
+            <p className="font-mono text-xs text-[#9CA3AF] mt-1">
               B/Algo · B/Uild · B/Hack · B/Dev · {CLUB_META.established}
             </p>
           </div>
@@ -95,12 +96,12 @@ export default function FooterSection() {
         </div>
 
         {/* Copyright & Disclaimer */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-[#A7A3C7]/70 gap-4">
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-[#9CA3AF]/75 gap-4">
           <div>
-            © 20XX B/Stack Tech Club. Built with passion by student builders.
+            © 2026 B/Stack · Bosscoder School of Technology
           </div>
-          <div>
-            Bosscoder School of Technology · Autonomous Student Chapter
+          <div className="font-hand text-lg text-[#B4BAC8]">
+            come say hi at the next jam
           </div>
         </div>
       </div>

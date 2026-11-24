@@ -18,7 +18,6 @@ import VerticalsSection from './components/VerticalsSection';
 import ProjectsSection from './components/ProjectsSection';
 import EventsSection from './components/EventsSection';
 import TeamSection from './components/TeamSection';
-import JoinSection from './components/JoinSection';
 import FooterSection from './components/FooterSection';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -48,7 +47,6 @@ function HomePage({
       <AboutSection />
       <VerticalsSection onNavigate={onNavigate} />
       <EventsSection />
-      <JoinSection />
       <FooterSection />
     </main>
   );
@@ -119,7 +117,7 @@ function SiteApp() {
     let rafId = 0;
     let lastPastHero: boolean | null = null;
     let lastSection = 'home';
-    const sections = ['home', 'about', 'verticals', 'events', 'join'];
+    const sections = ['home', 'about', 'verticals', 'events'];
 
     const updateOnFrame = () => {
       rafId = 0;
@@ -176,7 +174,8 @@ function SiteApp() {
       window.setTimeout(() => {
         if (sectionId === 'home') scrollToY(0);
         else {
-          const el = document.getElementById(sectionId);
+          const targetId = sectionId === 'join' ? 'contact' : sectionId;
+          const el = document.getElementById(targetId);
           if (el) scrollToElement(el);
         }
       }, 80);
@@ -186,7 +185,8 @@ function SiteApp() {
       scrollToY(0);
       return;
     }
-    const el = document.getElementById(sectionId);
+    const targetId = sectionId === 'join' ? 'contact' : sectionId;
+    const el = document.getElementById(targetId);
     if (el) scrollToElement(el);
   };
 

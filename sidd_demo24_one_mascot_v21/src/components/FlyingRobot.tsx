@@ -16,12 +16,10 @@ interface Waypoint {
 // weaves along an S-curve flight corridor down the entire landing page without obstructing copy.
 const DESKTOP_PATH: Waypoint[] = [
   { p: 0.0, x: 0.5, y: 0.49, scale: 1.0, tilt: 0 },
-  { p: 0.14, x: 0.83, y: 0.34, scale: 0.56, tilt: -7 },
-  { p: 0.3, x: 0.86, y: 0.44, scale: 0.52, tilt: 5 },
-  { p: 0.48, x: 0.12, y: 0.46, scale: 0.48, tilt: 9 },
-  { p: 0.68, x: 0.87, y: 0.38, scale: 0.46, tilt: -8 },
-  { p: 0.86, x: 0.13, y: 0.34, scale: 0.48, tilt: 7 },
-  { p: 1.0, x: 0.84, y: 0.4, scale: 0.44, tilt: -4 },
+  { p: 0.18, x: 0.85, y: 0.34, scale: 0.54, tilt: -8 },
+  { p: 0.42, x: 0.12, y: 0.44, scale: 0.48, tilt: 9 },
+  { p: 0.72, x: 0.87, y: 0.38, scale: 0.46, tilt: -8 },
+  { p: 1.0, x: 0.83, y: 0.42, scale: 0.44, tilt: -4 },
 ];
 
 // Compact/mobile flight path: stays centered in hero, then glides cleanly along upper flanks.
