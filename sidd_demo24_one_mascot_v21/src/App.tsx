@@ -8,7 +8,7 @@ import FlyThroughPage from './components/FlyThroughPage';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import FixedBackground from './components/FixedBackground';
 import CustomCursor from './components/CustomCursor';
-import Navbar from './components/Navbar';
+import DynamicIslandNav from './components/DynamicIslandNav';
 import StageMascot from './components/StageMascot';
 import OpeningIntro from './components/OpeningIntro';
 import BstackHero from './components/bstack/BstackHero';
@@ -25,24 +25,20 @@ gsap.config({ force3D: true });
 let openingHasPlayed = false;
 
 function HomePage({
-  activeSection,
   onNavigate,
+  introDone,
+  showOpening,
+  onIntroComplete,
 }: {
-  activeSection: string;
   onNavigate: (sectionId: string) => void;
+  introDone: boolean;
+  showOpening: boolean;
+  onIntroComplete: () => void;
 }) {
-  const [showOpening] = useState(() => !openingHasPlayed);
-  const [introDone, setIntroDone] = useState(openingHasPlayed);
-
-  const handleIntroComplete = useCallback(() => {
-    openingHasPlayed = true;
-    setIntroDone(true);
-  }, []);
-
   return (
     <main className="relative z-10 w-full overflow-x-clip">
-      {showOpening && <OpeningIntro onComplete={handleIntroComplete} />}
-      <BstackHero activeSection={activeSection} onNavigate={onNavigate} ready={introDone} />
+      {showOpening && <OpeningIntro onComplete={onIntroComplete} />}
+      <BstackHero ready={introDone} />
       <AboutSection />
       <VerticalsSection onNavigate={onNavigate} />
       <EventsSection />
@@ -73,9 +69,23 @@ function CrewPage() {
 
 function SiteApp() {
   const [activeSection, setActiveSection] = useState('home');
-  const [pastHero, setPastHero] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const isHomeRoute = location.pathname !== '/projects' && location.pathname !== '/team';
+  const [showOpening] = useState(() => isHomeRoute && !openingHasPlayed);
+  const [introDone, setIntroDone] = useState(() => !isHomeRoute || openingHasPlayed);
+
+  const handleIntroComplete = useCallback(() => {
+    openingHasPlayed = true;
+    setIntroDone(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isHomeRoute) {
+      openingHasPlayed = true;
+      setIntroDone(true);
+    }
+  }, [isHomeRoute]);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -104,32 +114,21 @@ function SiteApp() {
   useEffect(() => {
     if (location.pathname === '/projects') {
       setActiveSection('projects');
-      setPastHero(true);
       return;
     }
     if (location.pathname === '/team') {
       setActiveSection('team');
-      setPastHero(true);
       return;
     }
     setActiveSection('home');
 
     let rafId = 0;
-    let lastPastHero: boolean | null = null;
     let lastSection = 'home';
     const sections = ['home', 'about', 'verticals', 'events'];
 
     const updateOnFrame = () => {
       rafId = 0;
       const scrollY = window.scrollY;
-      const heroEl = document.getElementById('home');
-      const heroThreshold = heroEl ? Math.max(240, heroEl.offsetHeight - 120) : window.innerHeight * 0.75;
-      const isPast = scrollY >= heroThreshold;
-      if (isPast !== lastPastHero) {
-        lastPastHero = isPast;
-        setPastHero(isPast);
-      }
-
       const currentScroll = scrollY + window.innerHeight * 0.35;
       for (const id of sections) {
         const el = document.getElementById(id);
@@ -196,23 +195,35 @@ function SiteApp() {
       <FixedBackground />
       <CustomCursor />
       <StageMascot />
-      <div
-        className={`transition-opacity duration-300 ${
-          pastHero ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-      >
-        <Navbar activeSection={activeSection} onNavigate={handleNavbarNavigate} />
-      </div>
+      <DynamicIslandNav
+        activeSection={activeSection}
+        onNavigate={handleNavbarNavigate}
+        ready={introDone}
+      />
       <Routes>
         <Route
           path="/"
-          element={<HomePage activeSection={activeSection} onNavigate={handleNavbarNavigate} />}
+          element={
+            <HomePage
+              onNavigate={handleNavbarNavigate}
+              introDone={introDone}
+              showOpening={showOpening}
+              onIntroComplete={handleIntroComplete}
+            />
+          }
         />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/team" element={<CrewPage />} />
         <Route
           path="*"
-          element={<HomePage activeSection={activeSection} onNavigate={handleNavbarNavigate} />}
+          element={
+            <HomePage
+              onNavigate={handleNavbarNavigate}
+              introDone={introDone}
+              showOpening={showOpening}
+              onIntroComplete={handleIntroComplete}
+            />
+          }
         />
       </Routes>
     </div>

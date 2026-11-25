@@ -1,21 +1,6 @@
-import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
-import { BstackMark } from './BstackNavbar';
-
 interface BstackHeroProps {
-  activeSection: string;
-  onNavigate: (sectionId: string) => void;
   ready?: boolean;
 }
-
-const LANDING_NAV_ITEMS = [
-  { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'verticals', label: 'Verticals' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'events', label: 'Events' },
-  { id: 'team', label: 'Crew' },
-];
 
 const MARQUEE_ITEMS = [
   'BOSSCODER SCHOOL OF TECHNOLOGY',
@@ -61,104 +46,15 @@ function KineticWord({
   );
 }
 
-export default function BstackHero({ activeSection, onNavigate, ready = true }: BstackHeroProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const handleNav = (id: string) => {
-    setMobileOpen(false);
-    onNavigate(id);
-  };
-
+export default function BstackHero({ ready = true }: BstackHeroProps) {
   return (
     <section
       id="home"
       aria-label="Bosscoder School of Technology Tech Club Hero"
       className="bstack-landing relative z-20 w-full min-h-[100svh] bg-[#000000] text-white flex flex-col justify-between overflow-x-clip"
     >
-      {/* Top Navigation Bar */}
-      <header
-        className={`relative z-30 w-full transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
-          ready ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
-        }`}
-      >
-        <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 h-[72px] sm:h-[76px] flex items-center justify-between gap-6 sm:gap-8">
-          {/* Brand */}
-          <button
-            type="button"
-            onClick={() => handleNav('home')}
-            className="inline-flex items-center gap-2.5 text-white hover:opacity-85 transition-opacity duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D633A8] rounded-lg"
-            aria-label="Bstack Home"
-          >
-            <BstackMark className="w-7 h-7 shrink-0" />
-            <span className="font-bstack-display font-extrabold text-[21px] tracking-[-0.03em] leading-none">
-              Bstack
-            </span>
-          </button>
-
-          {/* Centered Floating Dark Pill Nav */}
-          <nav
-            aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-1 bg-[#111216] rounded-full p-1.5 border border-white/[0.08]"
-          >
-            {LANDING_NAV_ITEMS.map((item) => {
-              const isActive = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNav(item.id)}
-                  className={`px-4 py-1.5 rounded-full text-[13.5px] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D633A8] ${
-                    isActive
-                      ? 'bg-[#B4F6CE] text-[#0A0B0E] font-semibold'
-                      : 'text-[#A1A6B3] hover:text-white font-medium'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Spacer to keep pill nav centered */}
-          <div className="hidden md:block w-[108px] shrink-0" aria-hidden="true" />
-
-          {/* Mobile Menu Trigger */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden w-11 h-11 rounded-xl bg-[#111216] border border-white/[0.1] flex items-center justify-center text-white cursor-pointer active:scale-95 transition-transform duration-150"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-
-        {/* Mobile Drawer */}
-        {mobileOpen && (
-          <div className="md:hidden border-t border-white/[0.08] bg-[#0B0C0F] px-5 py-4 shadow-2xl">
-            <nav aria-label="Mobile Navigation" className="flex flex-col gap-1.5">
-              {LANDING_NAV_ITEMS.map((item) => {
-                const isActive = activeSection === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNav(item.id)}
-                    className={`w-full text-left px-4 py-2.5 rounded-xl text-[15px] transition-colors duration-150 cursor-pointer ${
-                      isActive
-                        ? 'bg-[#B4F6CE] text-[#0A0B0E] font-semibold'
-                        : 'text-[#B4BAC8] hover:bg-white/[0.06] hover:text-white font-medium'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-        )}
-      </header>
+      {/* Top Clearance for Floating Dynamic Island Navbar */}
+      <div className="h-[74px] sm:h-[84px] shrink-0" aria-hidden="true" />
 
       {/* Main Hero Composition */}
       <div className="relative w-full flex-1 flex flex-col justify-center py-8 sm:py-10">
