@@ -9,5 +9,10 @@
     "build": "npm run build --workspace=react-example",
     "preview": "npm run preview --workspace=react-example",
     "lint": "npm run lint --workspace=react-example"
+  },
+  "dependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.16.0",
+    "firebase": "^13.4.0"
   }
 }

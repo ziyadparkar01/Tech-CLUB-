@@ -1,106 +1,115 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CheckCircle2, Loader2, LogOut, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, Loader2, LogOut, X } from 'lucide-react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { SpecularButton } from './ui/SpecularButton';
 
-interface GoogleUser {
-  sub: string;
+interface AuthProfile {
+  uid: string;
   name: string;
   email: string;
   picture?: string;
-  email_verified?: boolean;
-}
-
-interface GoogleTokenResponse {
-  access_token?: string;
-  error?: string;
-  error_description?: string;
-}
-
-interface GoogleIdentityApi {
-  accounts: {
-    id?: {
-      disableAutoSelect: () => void;
-    };
-    oauth2: {
-      initTokenClient: (config: {
-        client_id: string;
-        scope: string;
-        prompt?: '' | 'none' | 'consent' | 'select_account';
-        callback: (res: GoogleTokenResponse) => void;
-        error_callback?: (err: { type: string; message?: string }) => void;
-      }) => {
-        requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
-      };
-      revoke: (token: string, done?: () => void) => void;
-    };
-  };
-}
-
-declare global {
-  interface Window {
-    google?: GoogleIdentityApi;
-  }
+  emailVerified: boolean;
 }
 
 const LEGACY_STORAGE_KEY = 'bstack_google_auth_user';
-const RAW_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '')
-  .trim()
-  .replace(/^["']|["']$/g, '')
-  .trim();
-const IS_CLIENT_SECRET_MISCONFIGURED = /^GOCSPX-/i.test(RAW_GOOGLE_CLIENT_ID);
-const IS_PLACEHOLDER_CLIENT_ID =
-  /^(your|replace|placeholder|example|dummy|fake)/i.test(RAW_GOOGLE_CLIENT_ID) ||
-  /your[_-]?google[_-]?client[_-]?id/i.test(RAW_GOOGLE_CLIENT_ID);
-const IS_VALID_CLIENT_ID =
-  !IS_PLACEHOLDER_CLIENT_ID &&
-  /^[a-zA-Z0-9._-]+\.apps\.googleusercontent\.com$/.test(RAW_GOOGLE_CLIENT_ID);
-const GOOGLE_CLIENT_ID = IS_VALID_CLIENT_ID ? RAW_GOOGLE_CLIENT_ID : '';
+const UID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 
-function sanitizeAvatarUrl(url?: string): string | undefined {
+function sanitizeAvatarUrl(url?: string | null): string | undefined {
   if (!url || typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (trimmed.length < 8 || trimmed.length > 2048) return undefined;
   try {
-    const parsed = new URL(url);
+    const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' ? parsed.toString() : undefined;
   } catch {
     return undefined;
   }
 }
 
-function loadGisScript(): Promise<GoogleIdentityApi> {
-  if (window.google?.accounts) {
-    return Promise.resolve(window.google);
-  }
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src*="accounts.google.com/gsi/client"]'
-    );
-    if (existing) {
-      const check = window.setInterval(() => {
-        if (window.google?.accounts) {
-          window.clearInterval(check);
-          resolve(window.google);
-        }
-      }, 50);
-      window.setTimeout(() => {
-        window.clearInterval(check);
-        if (window.google?.accounts) resolve(window.google);
-        else reject(new Error('Google Identity Services failed to load.'));
-      }, 6000);
-      return;
-    }
+function toAuthProfile(firebaseUser: User): AuthProfile {
+  const email = (firebaseUser.email ?? '').trim().slice(0, 254);
+  const rawName = (firebaseUser.displayName ?? '').trim() || email || 'B/Stack Member';
+  return {
+    uid: firebaseUser.uid,
+    name: rawName.slice(0, 120),
+    email,
+    picture: sanitizeAvatarUrl(firebaseUser.photoURL),
+    emailVerified: firebaseUser.emailVerified,
+  };
+}
 
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = () => {
-      if (window.google?.accounts) resolve(window.google);
-      else reject(new Error('Google Identity Services unavailable after load.'));
+async function syncUserProfileToFirestore(firebaseUser: User): Promise<void> {
+  if (!firebaseUser.emailVerified || !firebaseUser.email) return;
+  if (!UID_PATTERN.test(firebaseUser.uid)) return;
+
+  const profilePath = `users/${firebaseUser.uid}`;
+  const userRef = doc(db, 'users', firebaseUser.uid);
+  const displayName = ((firebaseUser.displayName ?? '').trim() || firebaseUser.email).slice(0, 120);
+  const email = firebaseUser.email.trim().slice(0, 254);
+  const photoURL = sanitizeAvatarUrl(firebaseUser.photoURL);
+
+  let existingSnap;
+  try {
+    existingSnap = await getDoc(userRef);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, profilePath);
+  }
+
+  if (!existingSnap.exists()) {
+    const createPayload: Record<string, unknown> = {
+      uid: firebaseUser.uid,
+      displayName,
+      email,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     };
-    script.onerror = () => reject(new Error('Failed to load Google Sign-In script.'));
-    document.head.appendChild(script);
-  });
+    if (photoURL) {
+      createPayload.photoURL = photoURL;
+    }
+    try {
+      await setDoc(userRef, createPayload);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, profilePath);
+    }
+  } else {
+    const updatePayload: Record<string, unknown> = {
+      displayName,
+      email,
+      updatedAt: serverTimestamp(),
+    };
+    if (photoURL) {
+      updatePayload.photoURL = photoURL;
+    }
+    try {
+      await updateDoc(userRef, updatePayload);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, profilePath);
+    }
+  }
+}
+
+function formatAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : '';
+
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in popup was closed before completing.';
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the sign-in popup. Please allow popups for this site and try again.';
+    case 'auth/unauthorized-domain':
+      return 'This domain is not authorized in Firebase Authentication settings yet.';
+    case 'auth/network-request-failed':
+      return 'Network error while connecting to Google. Please check your connection and try again.';
+    default:
+      return err instanceof Error ? err.message : 'Google sign-in failed. Please try again.';
+  }
 }
 
 function GoogleLogo({ className = 'w-4 h-4 shrink-0' }: { className?: string }) {
@@ -129,10 +138,9 @@ function GoogleLogo({ className = 'w-4 h-4 shrink-0' }: { className?: string }) 
 export default function GoogleLoginButton() {
   const [modalOpen, setModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [user, setUser] = useState<GoogleUser | null>(null);
-
-  const accessTokenRef = useRef<string | null>(null);
+  const [user, setUser] = useState<AuthProfile | null>(null);
 
   // Clear any legacy token data previously persisted in localStorage
   useEffect(() => {
@@ -143,9 +151,17 @@ export default function GoogleLoginButton() {
     }
   }, []);
 
-  const updateSession = useCallback((nextUser: GoogleUser | null, token?: string | null) => {
-    accessTokenRef.current = token ?? null;
-    setUser(nextUser);
+  // Subscribe to Firebase Authentication state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        setUser(toAuthProfile(firebaseUser));
+      } else {
+        setUser(null);
+      }
+      setAuthReady(true);
+    });
+    return () => unsubscribe();
   }, []);
 
   // Close modal on Escape
@@ -158,99 +174,37 @@ export default function GoogleLoginButton() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modalOpen]);
 
-  // Trigger real Google OAuth 2.0 popup directly via SpecularButton
-  const handleGoogleOAuthPopup = async () => {
+  const handleGoogleSignIn = async () => {
     setError(null);
-    if (IS_CLIENT_SECRET_MISCONFIGURED) {
-      setError(
-        'A Google Client Secret (GOCSPX-...) was provided instead of a Client ID. Please replace VITE_GOOGLE_CLIENT_ID with your OAuth 2.0 Client ID ending in .apps.googleusercontent.com and rotate that secret in Google Cloud Console.'
-      );
-      return;
-    }
-    if (IS_PLACEHOLDER_CLIENT_ID) {
-      setError(
-        'VITE_GOOGLE_CLIENT_ID is currently set to a placeholder value. Replace it with your actual Google Cloud OAuth 2.0 Web Client ID (e.g. 1234567890-xxxx.apps.googleusercontent.com).'
-      );
-      return;
-    }
-    if (!GOOGLE_CLIENT_ID) {
-      setError(
-        'VITE_GOOGLE_CLIENT_ID is not configured with a valid Google OAuth Client ID (*.apps.googleusercontent.com). Set it in your environment variables to enable Google sign-in.'
-      );
-      return;
-    }
-
     setLoading(true);
     try {
-      const google = await loadGisScript();
-      const tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID,
-        scope: 'openid email profile',
-        prompt: 'select_account',
-        callback: async (tokenRes) => {
-          if (tokenRes.error || !tokenRes.access_token) {
-            setLoading(false);
-            setError(tokenRes.error_description || tokenRes.error || 'Google sign-in was cancelled.');
-            return;
-          }
+      const result = await signInWithPopup(auth, googleProvider);
+      setUser(toAuthProfile(result.user));
+      setModalOpen(false);
 
-          try {
-            const resp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-              headers: {
-                Authorization: `Bearer ${tokenRes.access_token}`,
-              },
-            });
-            if (!resp.ok) throw new Error('Failed to fetch Google user profile.');
-            const rawProfile = (await resp.json()) as Partial<GoogleUser>;
-            if (typeof rawProfile.sub !== 'string' || typeof rawProfile.email !== 'string') {
-              throw new Error('Incomplete Google user profile returned.');
-            }
-            updateSession(
-              {
-                sub: rawProfile.sub,
-                name:
-                  typeof rawProfile.name === 'string' && rawProfile.name.trim()
-                    ? rawProfile.name
-                    : rawProfile.email,
-                email: rawProfile.email,
-                picture: sanitizeAvatarUrl(rawProfile.picture),
-                email_verified: rawProfile.email_verified === true,
-              },
-              tokenRes.access_token
-            );
-            setError(null);
-            setModalOpen(false);
-          } catch (fetchErr) {
-            setError(
-              fetchErr instanceof Error ? fetchErr.message : 'Failed to verify Google account.'
-            );
-          } finally {
-            setLoading(false);
-          }
-        },
-        error_callback: (err) => {
-          setLoading(false);
-          if (err.type !== 'popup_closed') {
-            setError(err.message || 'Google authentication popup failed.');
-          }
-        },
+      // Sync verified user profile to Firestore in the background
+      syncUserProfileToFirestore(result.user).catch((syncErr) => {
+        console.error('Profile sync failed:', syncErr);
       });
-
-      tokenClient.requestAccessToken({ prompt: 'select_account' });
     } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
       setLoading(false);
-      setError(err instanceof Error ? err.message : 'Failed to initialize Google OAuth.');
     }
   };
 
-  const handleSignOut = () => {
-    const token = accessTokenRef.current;
-    if (token && window.google?.accounts?.oauth2) {
-      window.google.accounts.oauth2.revoke(token);
-    }
-    window.google?.accounts?.id?.disableAutoSelect();
-    updateSession(null, null);
+  const handleSignOut = async () => {
     setError(null);
+    setLoading(true);
+    try {
+      await signOut(auth);
+      setUser(null);
+      setModalOpen(false);
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -303,6 +257,7 @@ export default function GoogleLoginButton() {
             glow={1}
             followMouse
             proximity={250}
+            disabled={!authReady}
             onClick={() => {
               setError(null);
               setModalOpen(true);
@@ -347,7 +302,6 @@ export default function GoogleLoginButton() {
               </button>
 
               <div className="flex items-center gap-3 mb-5">
-                {/* Bosscoder logo or user avatar */}
                 <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 flex items-center justify-center bg-white shadow-md">
                   {user?.picture ? (
                     <img
@@ -381,11 +335,22 @@ export default function GoogleLoginButton() {
                       <div className="text-sm font-semibold text-white truncate">{user.name}</div>
                       <div className="text-xs text-[#9A9CA6] mt-0.5 truncate">{user.email}</div>
                     </div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#19DC84]/15 text-[#19DC84] text-[11px] font-semibold shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Verified</span>
-                    </span>
+                    {user.emailVerified && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#19DC84]/15 text-[#19DC84] text-[11px] font-semibold shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Verified</span>
+                      </span>
+                    )}
                   </div>
+
+                  {error && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-200 leading-relaxed"
+                    >
+                      {error}
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-end gap-3 pt-1">
                     <SpecularButton
@@ -394,10 +359,15 @@ export default function GoogleLoginButton() {
                       tint="#ffffff"
                       tintOpacity={0.05}
                       lineColor="#EF4444"
+                      disabled={loading}
                       onClick={handleSignOut}
                       className="text-xs font-semibold"
                     >
-                      <LogOut className="w-3.5 h-3.5" />
+                      {loading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <LogOut className="w-3.5 h-3.5" />
+                      )}
                       <span>Sign out</span>
                     </SpecularButton>
                   </div>
@@ -405,7 +375,7 @@ export default function GoogleLoginButton() {
               ) : (
                 <div className="space-y-4">
                   <p className="text-sm text-[#A1A6B3] leading-relaxed">
-                    Authenticate securely using your Google account via Google Identity Services.
+                    Sign in with your Google account to access your B/Stack member profile.
                   </p>
 
                   {error && (
@@ -417,28 +387,6 @@ export default function GoogleLoginButton() {
                     </div>
                   )}
 
-                  {!GOOGLE_CLIENT_ID && (
-                    <div className="rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-3 text-xs text-[#9A9CA6] flex items-start gap-2.5">
-                      <ShieldCheck className="w-4 h-4 text-[#67E8F9] shrink-0 mt-0.5" />
-                      <span>
-                        {IS_CLIENT_SECRET_MISCONFIGURED ? (
-                          <>
-                            <code className="text-white">VITE_GOOGLE_CLIENT_ID</code> appears to contain a Client Secret (<code className="text-amber-300">GOCSPX-...</code>). Replace it with your public OAuth Client ID ending in <code className="text-white">.apps.googleusercontent.com</code>.
-                          </>
-                        ) : IS_PLACEHOLDER_CLIENT_ID ? (
-                          <>
-                            <code className="text-white">VITE_GOOGLE_CLIENT_ID</code> is still set to a placeholder. Replace it in Settings → Secrets with your real Google Cloud OAuth Client ID (<code className="text-white">1234567890-xxxx.apps.googleusercontent.com</code>).
-                          </>
-                        ) : (
-                          <>
-                            Set <code className="text-white">VITE_GOOGLE_CLIENT_ID</code> in environment variables to your Google OAuth Web Client ID (<code className="text-white">*.apps.googleusercontent.com</code>) to activate Google Sign-In.
-                          </>
-                        )}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Official SpecularButton triggering Google OAuth Popup */}
                   <SpecularButton
                     size="md"
                     radius={999}
@@ -447,7 +395,7 @@ export default function GoogleLoginButton() {
                     lineColor="#ffffff"
                     baseColor="#525252"
                     disabled={loading}
-                    onClick={handleGoogleOAuthPopup}
+                    onClick={handleGoogleSignIn}
                     className="w-full font-semibold text-sm"
                   >
                     {loading ? (
