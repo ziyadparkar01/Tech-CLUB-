@@ -9,6 +9,7 @@ import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import FixedBackground from './components/FixedBackground';
 import CustomCursor from './components/CustomCursor';
 import DynamicIslandNav from './components/DynamicIslandNav';
+import GoogleLoginButton from './components/GoogleLoginButton';
 import StageMascot from './components/StageMascot';
 import OpeningIntro from './components/OpeningIntro';
 import BstackHero from './components/bstack/BstackHero';
@@ -205,6 +206,7 @@ function SiteApp() {
         onNavigate={handleNavbarNavigate}
         ready={introDone}
       />
+      <GoogleLoginButton />
       <Routes>
         <Route
           path="/"

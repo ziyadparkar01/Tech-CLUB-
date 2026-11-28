@@ -4,7 +4,7 @@ import { PROJECTS, Project } from '../data/club';
 import { glowStyle, hexToRgb } from '../utils/glow';
 import { setMascot } from '../utils/mascotStore';
 import { ArrowUpRight, Github, Sparkles, X } from 'lucide-react';
-import { HoverBorderGradient } from './ui/hover-border-gradient';
+import { SpecularButton } from './ui/SpecularButton';
 import CircularCarousel, { CircularCarouselItem } from './CircularCarousel';
 
 interface ProjectsSectionProps {
@@ -477,19 +477,22 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
                   </div>
 
                   <div className="pt-4 border-t border-white/10 flex items-center justify-between" style={LABEL_SANS}>
-                    <HoverBorderGradient
+                    <SpecularButton
                       as="a"
                       href={selectedProject.githubUrl}
                       target="_blank"
                       rel="noreferrer"
-                      accentColor={selectedProject.verticalColor}
-                      containerClassName="rounded-full"
-                      innerBgClassName="bg-[#0B0A16]"
-                      className="inline-flex items-center gap-2 px-5 py-2 text-[#E6EDF7] text-xs font-bold cursor-pointer"
+                      size="sm"
+                      radius={999}
+                      tint="#ffffff"
+                      tintOpacity={0.05}
+                      lineColor={selectedProject.verticalColor}
+                      baseColor="#525252"
+                      className="text-xs font-bold"
                     >
                       <Github className="w-4 h-4" />
                       <span>Inspect GitHub Repo</span>
-                    </HoverBorderGradient>
+                    </SpecularButton>
                     <button
                       onClick={() => setSelectedProject(null)}
                       className="text-xs font-medium text-[#A7A3C7] hover:text-white cursor-pointer"

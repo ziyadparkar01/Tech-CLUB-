@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CLUB_META } from '../data/club';
 import { Github, Instagram, Linkedin, Mail, ArrowUp, Rocket } from 'lucide-react';
 import { scrollToY } from '../utils/scroll';
-import { HoverBorderGradient } from './ui/hover-border-gradient';
+import { SpecularButton } from './ui/SpecularButton';
 
 export default function FooterSection() {
   const [rocketAscending, setRocketAscending] = useState(false);
@@ -24,15 +24,16 @@ export default function FooterSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Back to top rocket launcher button */}
         <div className="flex justify-center -mt-28 mb-12">
-          <HoverBorderGradient
-            as="button"
-            type="button"
+          <SpecularButton
+            size="md"
+            radius={999}
+            tint="#67E8F9"
+            tintOpacity={0.05}
+            blur={10}
+            lineColor="#67E8F9"
             onClick={handleBackToTop}
             data-magnetic="true"
-            accentColor="#67E8F9"
-            containerClassName="rounded-full"
-            innerBgClassName="bg-[#05060B]"
-            className="group relative inline-flex items-center gap-2.5 px-6 py-3 text-[#E6EDF7] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer"
+            className="group font-mono text-xs font-bold uppercase tracking-wider"
           >
             <Rocket
               className={`w-4 h-4 text-[#67E8F9] transform transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -41,7 +42,7 @@ export default function FooterSection() {
             />
             <span>Back to top</span>
             <ArrowUp className="w-3.5 h-3.5 text-[#A7A3C7]" />
-          </HoverBorderGradient>
+          </SpecularButton>
         </div>
 
         {/* GIANT EXTRUDED WORDMARK */}
@@ -64,52 +65,56 @@ export default function FooterSection() {
 
           {/* Social icons */}
           <div className="flex items-center space-x-4">
-            <HoverBorderGradient
+            <SpecularButton
               as="a"
               href={CLUB_META.socials.github}
               target="_blank"
               rel="noreferrer"
-              accentColor="#3984FF"
-              innerBgClassName="bg-[#07080C]"
-              className="p-2.5 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
+              size="sm"
+              radius={999}
+              lineColor="#ffffff"
+              className="!p-3"
               aria-label="GitHub"
             >
               <Github className="w-5 h-5" />
-            </HoverBorderGradient>
-            <HoverBorderGradient
+            </SpecularButton>
+            <SpecularButton
               as="a"
               href={CLUB_META.socials.instagram}
               target="_blank"
               rel="noreferrer"
-              accentColor="#D633A8"
-              innerBgClassName="bg-[#07080C]"
-              className="p-2.5 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
+              size="sm"
+              radius={999}
+              lineColor="#D633A8"
+              className="!p-3"
               aria-label="Instagram"
             >
               <Instagram className="w-5 h-5" />
-            </HoverBorderGradient>
-            <HoverBorderGradient
+            </SpecularButton>
+            <SpecularButton
               as="a"
               href={CLUB_META.socials.linkedin}
               target="_blank"
               rel="noreferrer"
-              accentColor="#3984FF"
-              innerBgClassName="bg-[#07080C]"
-              className="p-2.5 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
+              size="sm"
+              radius={999}
+              lineColor="#3984FF"
+              className="!p-3"
               aria-label="LinkedIn"
             >
               <Linkedin className="w-5 h-5" />
-            </HoverBorderGradient>
-            <HoverBorderGradient
+            </SpecularButton>
+            <SpecularButton
               as="a"
               href={`mailto:${CLUB_META.socials.email}`}
-              accentColor="#19DC84"
-              innerBgClassName="bg-[#07080C]"
-              className="p-2.5 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
+              size="sm"
+              radius={999}
+              lineColor="#19DC84"
+              className="!p-3"
               aria-label="Email"
             >
               <Mail className="w-5 h-5" />
-            </HoverBorderGradient>
+            </SpecularButton>
           </div>
         </div>
 

@@ -2,7 +2,7 @@ import { glowStyle } from '../utils/glow';
 import { useState, useRef } from 'react';
 import { VERTICALS, Vertical, TEAM_MEMBERS, PROJECTS, EVENTS } from '../data/club';
 import VerticalStack3D from './VerticalStack3D';
-import { HoverBorderGradient } from './ui/hover-border-gradient';
+import { SpecularButton } from './ui/SpecularButton';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -74,18 +74,19 @@ export default function VerticalsSection({ onNavigate }: VerticalsSectionProps) 
         <div className="w-full animate-bstack-fade-up">
           {/* Back link */}
           <div className="mb-8">
-            <HoverBorderGradient
-              as="button"
-              type="button"
+            <SpecularButton
+              size="sm"
+              radius={999}
+              tint="#67E8F9"
+              tintOpacity={0.05}
+              lineColor="#67E8F9"
+              textColor="#67E8F9"
               onClick={() => setSelectedVerticalId(null)}
-              accentColor="#67E8F9"
-              containerClassName="rounded-full"
-              innerBgClassName="bg-[#05060B]"
-              className="inline-flex items-center gap-2 px-4 py-2 font-mono text-xs font-bold text-[#67E8F9] hover:text-white transition-colors cursor-pointer group"
+              className="group font-mono text-xs font-bold"
             >
               <ArrowLeft className="w-4 h-4 transform group-hover:-translate-x-1 transition-transform" />
               <span>All verticals</span>
-            </HoverBorderGradient>
+            </SpecularButton>
           </div>
 
           {/* Header Card with themed object */}
@@ -139,29 +140,28 @@ export default function VerticalsSection({ onNavigate }: VerticalsSectionProps) 
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
-              <HoverBorderGradient
-                as="button"
-                type="button"
+              <SpecularButton
+                size="md"
+                radius={999}
+                tint={selectedVertical.color}
+                tintOpacity={0.14}
+                lineColor={selectedVertical.color}
                 onClick={() => onNavigate('join')}
-                accentColor={selectedVertical.color}
-                containerClassName="rounded-full shadow-lg"
-                innerBgClassName="bg-[#0B0D14]"
-                className="px-6 py-2.5 font-display font-bold text-xs uppercase tracking-wider text-[#E6EDF7] cursor-pointer"
+                className="font-display font-bold text-xs uppercase tracking-wider"
               >
                 Join {selectedVertical.name}
-              </HoverBorderGradient>
-              <HoverBorderGradient
-                as="button"
-                type="button"
+              </SpecularButton>
+              <SpecularButton
+                size="md"
+                radius={999}
+                tint="#ffffff"
+                tintOpacity={0.05}
+                lineColor="#ffffff"
                 onClick={() => setSelectedVerticalId(null)}
-                accentColor="#8B5CF6"
-                clockwise={false}
-                containerClassName="rounded-full"
-                innerBgClassName="bg-[#08090F]"
-                className="px-6 py-2.5 font-mono font-bold text-xs uppercase tracking-wider text-[#E6EDF7] cursor-pointer"
+                className="font-mono font-bold text-xs uppercase tracking-wider"
               >
                 Switch Vertical
-              </HoverBorderGradient>
+              </SpecularButton>
             </div>
           </div>
 

@@ -2,6 +2,7 @@ import { MotionConfig, motion } from 'motion/react';
 import { ArrowUpRight, Layers } from 'lucide-react';
 import { CLUB_META } from '../../data/club';
 import { HoverBorderGradient } from '../ui/hover-border-gradient';
+import { SpecularButton } from '../ui/SpecularButton';
 
 interface BstackHeroProps {
   ready?: boolean;
@@ -100,34 +101,53 @@ export default function BstackHero({ ready = true, onNavigate }: BstackHeroProps
 
               {/* Primary Actions */}
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-                <HoverBorderGradient
-                  as="button"
-                  type="button"
+                <SpecularButton
+                  size="lg"
+                  radius={999}
+                  tint="#ffffff"
+                  tintOpacity={0.08}
+                  blur={10}
+                  textColor="#ffffff"
+                  lineColor="#ffffff"
+                  baseColor="#525252"
+                  intensity={1}
+                  idleIntensity={0.4}
+                  shineSize={12}
+                  shineFade={36}
+                  thickness={1.3}
+                  glow={1.1}
+                  followMouse
+                  proximity={250}
                   onClick={() => navigateTo('projects')}
-                  accentColor="#67E8F9"
-                  duration={1}
-                  containerClassName="rounded-full shadow-[0_8px_28px_rgba(57,132,255,0.2)]"
-                  innerBgClassName="bg-white"
-                  className="group inline-flex items-center gap-2 px-5 py-2.5 text-black font-semibold text-sm tracking-[-0.01em] cursor-pointer"
+                  className="group font-semibold tracking-[-0.01em]"
                 >
                   <span>Explore Student Builds</span>
                   <ArrowUpRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </HoverBorderGradient>
+                </SpecularButton>
 
-                <HoverBorderGradient
-                  as="button"
-                  type="button"
+                <SpecularButton
+                  size="lg"
+                  radius={999}
+                  tint="#67E8F9"
+                  tintOpacity={0.04}
+                  blur={10}
+                  textColor="#f5f5f5"
+                  lineColor="#67E8F9"
+                  baseColor="#525252"
+                  intensity={1}
+                  idleIntensity={0.35}
+                  shineSize={10}
+                  shineFade={34}
+                  thickness={1.2}
+                  glow={1}
+                  followMouse
+                  proximity={250}
                   onClick={() => navigateTo('events')}
-                  accentColor="#3984FF"
-                  duration={1.15}
-                  clockwise={false}
-                  containerClassName="rounded-full"
-                  innerBgClassName="bg-[#07090F]"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-white font-medium text-sm tracking-[-0.01em] cursor-pointer"
+                  className="font-medium tracking-[-0.01em]"
                 >
                   <Layers className="w-4 h-4 text-[#67E8F9]" />
                   <span>Upcoming Hackathons</span>
-                </HoverBorderGradient>
+                </SpecularButton>
               </div>
 
               {/* Club Metrics */}
