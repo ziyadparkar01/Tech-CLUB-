@@ -44,9 +44,16 @@ declare global {
 }
 
 const LEGACY_STORAGE_KEY = 'bstack_google_auth_user';
-const RAW_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
+const RAW_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '')
+  .trim()
+  .replace(/^["']|["']$/g, '')
+  .trim();
 const IS_CLIENT_SECRET_MISCONFIGURED = /^GOCSPX-/i.test(RAW_GOOGLE_CLIENT_ID);
+const IS_PLACEHOLDER_CLIENT_ID =
+  /^(your|replace|placeholder|example|dummy|fake)/i.test(RAW_GOOGLE_CLIENT_ID) ||
+  /your[_-]?google[_-]?client[_-]?id/i.test(RAW_GOOGLE_CLIENT_ID);
 const IS_VALID_CLIENT_ID =
+  !IS_PLACEHOLDER_CLIENT_ID &&
   /^[a-zA-Z0-9._-]+\.apps\.googleusercontent\.com$/.test(RAW_GOOGLE_CLIENT_ID);
 const GOOGLE_CLIENT_ID = IS_VALID_CLIENT_ID ? RAW_GOOGLE_CLIENT_ID : '';
 
@@ -157,6 +164,12 @@ export default function GoogleLoginButton() {
     if (IS_CLIENT_SECRET_MISCONFIGURED) {
       setError(
         'A Google Client Secret (GOCSPX-...) was provided instead of a Client ID. Please replace VITE_GOOGLE_CLIENT_ID with your OAuth 2.0 Client ID ending in .apps.googleusercontent.com and rotate that secret in Google Cloud Console.'
+      );
+      return;
+    }
+    if (IS_PLACEHOLDER_CLIENT_ID) {
+      setError(
+        'VITE_GOOGLE_CLIENT_ID is currently set to a placeholder value. Replace it with your actual Google Cloud OAuth 2.0 Web Client ID (e.g. 1234567890-xxxx.apps.googleusercontent.com).'
       );
       return;
     }
@@ -411,6 +424,10 @@ export default function GoogleLoginButton() {
                         {IS_CLIENT_SECRET_MISCONFIGURED ? (
                           <>
                             <code className="text-white">VITE_GOOGLE_CLIENT_ID</code> appears to contain a Client Secret (<code className="text-amber-300">GOCSPX-...</code>). Replace it with your public OAuth Client ID ending in <code className="text-white">.apps.googleusercontent.com</code>.
+                          </>
+                        ) : IS_PLACEHOLDER_CLIENT_ID ? (
+                          <>
+                            <code className="text-white">VITE_GOOGLE_CLIENT_ID</code> is still set to a placeholder. Replace it in Settings → Secrets with your real Google Cloud OAuth Client ID (<code className="text-white">1234567890-xxxx.apps.googleusercontent.com</code>).
                           </>
                         ) : (
                           <>
