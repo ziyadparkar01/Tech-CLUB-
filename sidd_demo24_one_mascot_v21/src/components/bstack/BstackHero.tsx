@@ -232,25 +232,12 @@ export default function BstackHero({ ready = true, onNavigate }: BstackHeroProps
       <section
         id="home"
         aria-label="B/Stack — Bosscoder School of Technology Tech Club"
-        className="bstack-landing relative z-20 w-full min-h-[100svh] bg-[#000000] text-white flex flex-col justify-between overflow-x-clip"
+        className="bstack-landing relative z-20 w-full min-h-[100svh] bg-transparent text-white flex flex-col justify-between overflow-x-clip"
       >
-        {/* Subtle Engineering Grid + Reactive Vertical Spotlight */}
+        {/* Subtle Reactive Vertical Spotlight (BackgroundLines renders behind via FixedBackground) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-            WebkitMaskImage:
-              'radial-gradient(ellipse 85% 70% at 50% 42%, #000 30%, transparent 82%)',
-            maskImage:
-              'radial-gradient(ellipse 85% 70% at 50% 42%, #000 30%, transparent 82%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 right-[6%] w-[520px] h-[520px] rounded-full opacity-25 blur-[130px] transition-colors duration-700"
+          className="pointer-events-none absolute -top-20 right-[6%] w-[520px] h-[520px] rounded-full opacity-20 blur-[130px] transition-colors duration-700"
           style={{ backgroundColor: frontVertical.color }}
         />
         <div
