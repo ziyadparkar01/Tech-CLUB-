@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CLUB_META } from '../data/club';
 import { Github, Instagram, Linkedin, Mail, ArrowUp, Rocket } from 'lucide-react';
 import { scrollToY } from '../utils/scroll';
+import { HoverBorderGradient } from './ui/hover-border-gradient';
 
 export default function FooterSection() {
   const [rocketAscending, setRocketAscending] = useState(false);
@@ -23,10 +24,15 @@ export default function FooterSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Back to top rocket launcher button */}
         <div className="flex justify-center -mt-28 mb-12">
-          <button
+          <HoverBorderGradient
+            as="button"
+            type="button"
             onClick={handleBackToTop}
             data-magnetic="true"
-            className="group relative inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full glass glow-cyan text-[#E6EDF7] font-mono text-xs font-bold uppercase tracking-wider transition-[transform,box-shadow,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] transform hover:scale-105 cursor-pointer"
+            accentColor="#67E8F9"
+            containerClassName="rounded-full"
+            innerBgClassName="bg-[#05060B]"
+            className="group relative inline-flex items-center gap-2.5 px-6 py-3 text-[#E6EDF7] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer"
           >
             <Rocket
               className={`w-4 h-4 text-[#67E8F9] transform transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -35,7 +41,7 @@ export default function FooterSection() {
             />
             <span>Back to top</span>
             <ArrowUp className="w-3.5 h-3.5 text-[#A7A3C7]" />
-          </button>
+          </HoverBorderGradient>
         </div>
 
         {/* GIANT EXTRUDED WORDMARK */}
@@ -58,40 +64,52 @@ export default function FooterSection() {
 
           {/* Social icons */}
           <div className="flex items-center space-x-4">
-            <a
+            <HoverBorderGradient
+              as="a"
               href={CLUB_META.socials.github}
               target="_blank"
               rel="noreferrer"
-              className="p-3 rounded-full bg-white/5 hover:bg-white/10 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
+              accentColor="#3984FF"
+              innerBgClassName="bg-[#07080C]"
+              className="p-2.5 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
               aria-label="GitHub"
             >
               <Github className="w-5 h-5" />
-            </a>
-            <a
+            </HoverBorderGradient>
+            <HoverBorderGradient
+              as="a"
               href={CLUB_META.socials.instagram}
               target="_blank"
               rel="noreferrer"
-              className="p-3 rounded-full bg-white/5 hover:bg-white/10 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
+              accentColor="#D633A8"
+              innerBgClassName="bg-[#07080C]"
+              className="p-2.5 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
               aria-label="Instagram"
             >
               <Instagram className="w-5 h-5" />
-            </a>
-            <a
+            </HoverBorderGradient>
+            <HoverBorderGradient
+              as="a"
               href={CLUB_META.socials.linkedin}
               target="_blank"
               rel="noreferrer"
-              className="p-3 rounded-full bg-white/5 hover:bg-white/10 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
+              accentColor="#3984FF"
+              innerBgClassName="bg-[#07080C]"
+              className="p-2.5 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
               aria-label="LinkedIn"
             >
               <Linkedin className="w-5 h-5" />
-            </a>
-            <a
+            </HoverBorderGradient>
+            <HoverBorderGradient
+              as="a"
               href={`mailto:${CLUB_META.socials.email}`}
-              className="p-3 rounded-full bg-white/5 hover:bg-white/10 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
+              accentColor="#19DC84"
+              innerBgClassName="bg-[#07080C]"
+              className="p-2.5 text-[#E6EDF7] hover:text-[#67E8F9] transition-colors"
               aria-label="Email"
             >
               <Mail className="w-5 h-5" />
-            </a>
+            </HoverBorderGradient>
           </div>
         </div>
 

@@ -2,6 +2,7 @@ import { glowStyle } from '../utils/glow';
 import { useState, useRef } from 'react';
 import { VERTICALS, Vertical, TEAM_MEMBERS, PROJECTS, EVENTS } from '../data/club';
 import VerticalStack3D from './VerticalStack3D';
+import { HoverBorderGradient } from './ui/hover-border-gradient';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -72,13 +73,20 @@ export default function VerticalsSection({ onNavigate }: VerticalsSectionProps) 
         /* DETAIL VIEW: Dive in when layer clicked */
         <div className="w-full animate-bstack-fade-up">
           {/* Back link */}
-          <button
-            onClick={() => setSelectedVerticalId(null)}
-            className="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#67E8F9] hover:text-white transition-colors mb-8 cursor-pointer group"
-          >
-            <ArrowLeft className="w-4 h-4 transform group-hover:-translate-x-1 transition-transform" />
-            <span>← All verticals</span>
-          </button>
+          <div className="mb-8">
+            <HoverBorderGradient
+              as="button"
+              type="button"
+              onClick={() => setSelectedVerticalId(null)}
+              accentColor="#67E8F9"
+              containerClassName="rounded-full"
+              innerBgClassName="bg-[#05060B]"
+              className="inline-flex items-center gap-2 px-4 py-2 font-mono text-xs font-bold text-[#67E8F9] hover:text-white transition-colors cursor-pointer group"
+            >
+              <ArrowLeft className="w-4 h-4 transform group-hover:-translate-x-1 transition-transform" />
+              <span>All verticals</span>
+            </HoverBorderGradient>
+          </div>
 
           {/* Header Card with themed object */}
           <div
@@ -131,19 +139,29 @@ export default function VerticalsSection({ onNavigate }: VerticalsSectionProps) 
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
-              <button
+              <HoverBorderGradient
+                as="button"
+                type="button"
                 onClick={() => onNavigate('join')}
-                className="px-6 py-3 rounded-full font-display font-bold text-xs uppercase tracking-wider text-[#E6EDF7] transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 shadow-lg cursor-pointer"
-                style={{ backgroundColor: selectedVertical.color }}
+                accentColor={selectedVertical.color}
+                containerClassName="rounded-full shadow-lg"
+                innerBgClassName="bg-[#0B0D14]"
+                className="px-6 py-2.5 font-display font-bold text-xs uppercase tracking-wider text-[#E6EDF7] cursor-pointer"
               >
                 Join {selectedVertical.name}
-              </button>
-              <button
+              </HoverBorderGradient>
+              <HoverBorderGradient
+                as="button"
+                type="button"
                 onClick={() => setSelectedVerticalId(null)}
-                className="px-6 py-3 rounded-full font-mono font-bold text-xs uppercase tracking-wider text-[#E6EDF7] bg-white/10 hover:bg-white/20 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer"
+                accentColor="#8B5CF6"
+                clockwise={false}
+                containerClassName="rounded-full"
+                innerBgClassName="bg-[#08090F]"
+                className="px-6 py-2.5 font-mono font-bold text-xs uppercase tracking-wider text-[#E6EDF7] cursor-pointer"
               >
                 Switch Vertical
-              </button>
+              </HoverBorderGradient>
             </div>
           </div>
 

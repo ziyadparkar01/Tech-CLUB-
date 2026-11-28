@@ -34,6 +34,17 @@ const NOTCH_FILL = '#000000';
 const NOTCH_RIM = 'rgba(255, 255, 255, 0.14)';
 const NOTCH_RIM_OPEN = 'rgba(59, 130, 246, 0.44)';
 
+type RimDirection = 'TOP' | 'LEFT' | 'BOTTOM' | 'RIGHT';
+const RIM_DIRECTIONS: RimDirection[] = ['TOP', 'LEFT', 'BOTTOM', 'RIGHT'];
+const RIM_MOVING_MAP: Record<RimDirection, string> = {
+  TOP: 'radial-gradient(24% 60% at 50% 0%, #3984FF 0%, rgba(57, 132, 255, 0) 100%)',
+  LEFT: 'radial-gradient(18% 55% at 0% 50%, #3984FF 0%, rgba(57, 132, 255, 0) 100%)',
+  BOTTOM: 'radial-gradient(28% 65% at 50% 100%, #3984FF 0%, rgba(57, 132, 255, 0) 100%)',
+  RIGHT: 'radial-gradient(18% 55% at 100% 50%, #3984FF 0%, rgba(57, 132, 255, 0) 100%)',
+};
+const RIM_HIGHLIGHT =
+  'radial-gradient(85% 180% at 50% 50%, #3984FF 0%, rgba(57, 132, 255, 0) 100%)';
+
 // Authentic Apple Dynamic Island springs: gentle organic bloom on open, crisp settle on close
 const OPEN_SPRING = {
   type: 'spring' as const,
@@ -213,6 +224,7 @@ export default function DynamicIslandNav({
   const [nudging, setNudging] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [rimDirection, setRimDirection] = useState<RimDirection>('BOTTOM');
 
   const hoverTimeoutRef = useRef<number | null>(null);
   const scrollTrackRef = useRef<HTMLDivElement | null>(null);
@@ -258,6 +270,18 @@ export default function DynamicIslandNav({
       window.removeEventListener('orientationchange', updateDims);
     };
   }, []);
+
+  // Rotate HoverBorderGradient along the Dynamic Island notch edge while collapsed
+  useEffect(() => {
+    if (isOpen) return;
+    const interval = window.setInterval(() => {
+      setRimDirection((prev) => {
+        const idx = RIM_DIRECTIONS.indexOf(prev);
+        return RIM_DIRECTIONS[(idx - 1 + RIM_DIRECTIONS.length) % RIM_DIRECTIONS.length];
+      });
+    }, 1150);
+    return () => window.clearInterval(interval);
+  }, [isOpen]);
 
   // Boot morph from compact hardware pill into resting notch
   useEffect(() => {
@@ -475,7 +499,7 @@ export default function DynamicIslandNav({
           {/* Left Concave Top Fillet */}
           <NotchEar side="left" strokeColor={rimStroke} />
 
-          {/* Pure Black Apple Notch Body */}
+          {/* Pure Black Apple Notch Body with Aceternity HoverBorderGradient Rim */}
           <motion.nav
             aria-label="Primary Navigation"
             initial={false}
@@ -500,6 +524,31 @@ export default function DynamicIslandNav({
                 : 'shadow-[0_14px_34px_-10px_rgba(0,0,0,0.95)]'
             }`}
           >
+            {/* Aceternity HoverBorderGradient Rotating Border Layer */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+              style={{ filter: 'blur(2px)' }}
+            >
+              <motion.div
+                className="absolute inset-0 w-full h-full rounded-[inherit]"
+                style={{ filter: 'blur(2px)' }}
+                initial={{ background: RIM_MOVING_MAP[rimDirection] }}
+                animate={{
+                  background: isOpen
+                    ? [RIM_MOVING_MAP[rimDirection], RIM_HIGHLIGHT]
+                    : RIM_MOVING_MAP[rimDirection],
+                }}
+                transition={{ duration: 1.15, ease: 'linear' }}
+              />
+            </div>
+            {/* Inner Pure Black Notch Mask */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-[1.5px] bottom-[1.5px] top-0 z-[1] bg-black rounded-[inherit]"
+            />
+
+            <div className="relative z-10 w-full h-full">
             {!booted ? (
               <div className="w-full h-full flex items-center justify-center gap-2.5 px-4">
                 <span aria-hidden="true" className="w-8 h-1 rounded-full bg-white/[0.14]" />
@@ -676,6 +725,7 @@ export default function DynamicIslandNav({
                 </div>
               </div>
             )}
+            </div>
           </motion.nav>
 
           {/* Right Concave Top Fillet */}
