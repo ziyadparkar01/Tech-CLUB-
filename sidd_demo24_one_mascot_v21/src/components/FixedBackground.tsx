@@ -1,13 +1,17 @@
-import BackgroundLines from './BackgroundLines';
+import ApeRippleBackground from './ApeRippleBackground';
 
-// Solid black fixed backdrop with Aceternity-style animated BackgroundLines across the entire site.
-export default function FixedBackground() {
+interface FixedBackgroundProps {
+  accentColor?: string;
+}
+
+// Full-viewport ApeChain concentric topographic ripple shader backdrop.
+export default function FixedBackground({ accentColor = '#0054FA' }: FixedBackgroundProps) {
   return (
     <div
       className="fixed inset-0 pointer-events-none z-[-1] bg-[#000000] overflow-hidden"
       aria-hidden="true"
     >
-      <BackgroundLines duration={9} />
+      <ApeRippleBackground accentColor={accentColor} />
     </div>
   );
 }

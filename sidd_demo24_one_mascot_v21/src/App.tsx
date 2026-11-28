@@ -14,6 +14,7 @@ import StageMascot from './components/StageMascot';
 import OpeningIntro from './components/OpeningIntro';
 import BstackHero from './components/bstack/BstackHero';
 import AboutSection from './components/AboutSection';
+import ApeBentoAndDiscover from './components/ApeBentoAndDiscover';
 import VerticalsSection from './components/VerticalsSection';
 import ProjectsSection from './components/ProjectsSection';
 import EventsSection from './components/EventsSection';
@@ -30,17 +31,24 @@ function HomePage({
   introDone,
   showOpening,
   onIntroComplete,
+  onHeroAccentChange,
 }: {
   onNavigate: (sectionId: string) => void;
   introDone: boolean;
   showOpening: boolean;
   onIntroComplete: () => void;
+  onHeroAccentChange: (color: string) => void;
 }) {
   return (
     <main className="relative z-10 w-full overflow-x-clip">
       {showOpening && <OpeningIntro onComplete={onIntroComplete} />}
-      <BstackHero ready={introDone} onNavigate={onNavigate} />
+      <BstackHero
+        ready={introDone}
+        onNavigate={onNavigate}
+        onAccentChange={onHeroAccentChange}
+      />
       <AboutSection />
+      <ApeBentoAndDiscover onNavigate={onNavigate} />
       <VerticalsSection onNavigate={onNavigate} />
       <EventsSection />
       <FooterSection />
@@ -70,6 +78,7 @@ function CrewPage() {
 
 function SiteApp() {
   const [activeSection, setActiveSection] = useState('home');
+  const [heroAccentColor, setHeroAccentColor] = useState('#0054FA');
   const navigate = useNavigate();
   const location = useLocation();
   const isHomeRoute = location.pathname !== '/projects' && location.pathname !== '/team';
@@ -198,7 +207,7 @@ function SiteApp() {
   return (
     <div className="relative min-h-screen w-full bg-transparent text-[#E6EDF7] font-body selection:bg-[#67E8F9] selection:text-[#0B0A16]">
       <GlobalDoodleFilter />
-      <FixedBackground />
+      <FixedBackground accentColor={heroAccentColor} />
       <CustomCursor />
       <StageMascot />
       <DynamicIslandNav
@@ -216,6 +225,7 @@ function SiteApp() {
               introDone={introDone}
               showOpening={showOpening}
               onIntroComplete={handleIntroComplete}
+              onHeroAccentChange={setHeroAccentColor}
             />
           }
         />
@@ -229,6 +239,7 @@ function SiteApp() {
               introDone={introDone}
               showOpening={showOpening}
               onIntroComplete={handleIntroComplete}
+              onHeroAccentChange={setHeroAccentColor}
             />
           }
         />

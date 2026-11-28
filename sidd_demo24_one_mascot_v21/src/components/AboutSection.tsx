@@ -1,10 +1,15 @@
 import { useEffect, useState, useRef } from 'react';
+import { motion } from 'motion/react';
+import { ArrowUpRight } from 'lucide-react';
+import { CLUB_META } from '../data/club';
+import { ApeIridescentBorder } from './ApeIridescent';
+import { SpecularButton } from './ui/SpecularButton';
+import { scrollToElement } from '../utils/scroll';
 
 export default function AboutSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
 
-  // Counter states that flicker through numbers then settle
   const [counts, setCounts] = useState({
     members: '12',
     projects: '08',
@@ -15,28 +20,21 @@ export default function AboutSection() {
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-        }
+        if (entry.isIntersecting) setInView(true);
       },
-      { threshold: 0.25 }
+      { threshold: 0.2 }
     );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
+    if (sectionRef.current) observer.observe(sectionRef.current);
     return () => observer.disconnect();
   }, []);
 
-  // Flickering number effect synced cleanly to requestAnimationFrame
   useEffect(() => {
     if (!inView) return;
-
     let raf = 0;
     let frames = 0;
     let lastStep = performance.now();
-    const maxFrames = 22;
-    const stepMs = 70;
+    const maxFrames = 20;
+    const stepMs = 65;
 
     const tick = (now: number) => {
       if (now - lastStep >= stepMs) {
@@ -66,241 +64,194 @@ export default function AboutSection() {
     return () => cancelAnimationFrame(raf);
   }, [inView]);
 
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) scrollToElement(el);
+  };
+
   return (
     <section
       ref={sectionRef}
       id="about"
-      className="relative min-h-screen py-32 overflow-hidden flex flex-col justify-center select-none"
-      aria-label="About B/Stack Section"
-      data-cursor="pencil"
+      aria-label="B/Stack Spotlight"
+      className="relative w-full py-24 sm:py-32 bg-[#EAEEF5] text-black overflow-hidden select-none"
     >
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        {/* Anti-design broken collage statement */}
-        <div className="relative max-w-4xl mx-auto my-12">
-          {/* "we are student" */}
-          <div
-            className={`inline-block font-mono font-medium text-xs sm:text-sm uppercase tracking-[0.16em] text-[#9CA3AF] transform -rotate-3 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
-              inView ? 'translate-y-0 opacity-100 rotate-[-3deg]' : '-translate-y-8 opacity-0 rotate-0'
-            }`}
-          >
-            we are student
-          </div>
+      {/* ApeChain Tilted 3D Perspective Floating Background Cards */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        style={{ perspective: '1000px' }}
+      >
+        <div
+          className="hidden lg:block absolute -left-16 top-16 w-[300px] h-[360px] rounded-2xl border border-black/10 bg-white/70 p-4 opacity-25 shadow-2xl"
+          style={{
+            transform:
+              'translate3d(0, 0, -400px) rotateX(7.5deg) rotateY(-15deg) rotateZ(2.5deg)',
+          }}
+        >
+          <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#0054FA]/20 to-[#8B5CF6]/20" />
+        </div>
+        <div
+          className="hidden lg:block absolute right-1/3 -bottom-16 w-[280px] h-[320px] rounded-2xl border border-black/10 bg-white/80 p-4 opacity-40 shadow-2xl"
+          style={{
+            transform:
+              'translate3d(0, 0, -320px) rotateX(7.5deg) rotateY(-15deg) rotateZ(2.5deg)',
+          }}
+        >
+          <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#12B96B]/20 to-[#67E8F9]/20" />
+        </div>
+      </div>
 
-          {/* "BUILDERS" with scribbled doodle loop around it */}
-          <div className="relative my-2">
-            <h2
-              className={`font-display font-black text-[14vw] sm:text-8xl lg:text-9xl text-[#E6EDF7] tracking-tight transform transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
-                inView ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
-              }`}
-            >
-              BUILDERS
+      <div className="relative z-10 max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+          {/* Left Editorial Column (ApeChain SectionSpotlight layout) */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-7"
+          >
+            {/* [B/STACK][SPOTLIGHT] Badge */}
+            <div className="inline-flex items-center border border-black/20 rounded-md overflow-hidden font-mono text-[11px] font-bold uppercase tracking-[0.15em]">
+              <span className="px-2.5 py-1 bg-black text-white">B/STACK</span>
+              <span className="px-2.5 py-1 bg-[#0054FA] text-white">SPOTLIGHT</span>
+            </div>
+
+            {/* Giant Condensed Heading */}
+            <h2 className="mt-5 font-bstack-display font-black uppercase tracking-[-0.04em] leading-[0.94] text-[clamp(2.8rem,6.5vw,5.5rem)] text-black">
+              Where builders
+              <span className="block">
+                shine &amp; <span className="text-[#0054FA]">you ship</span>
+              </span>
             </h2>
 
-            {/* Hand-drawn scribbled loop SVG around BUILDERS */}
-            <svg
-              className="wobble-doodle absolute -inset-x-4 -inset-y-3 w-[108%] h-[120%] pointer-events-none text-[#67E8F9]"
-              viewBox="0 0 600 160"
-              fill="none"
+            {/* 3-Paragraph Club Story */}
+            <div className="mt-6 space-y-3.5 max-w-[56ch] text-[15px] sm:text-base leading-relaxed text-black/75">
+              <p>
+                {CLUB_META.institution}&apos;s student-led engineering collective where coders,
+                hardware tinkerers, and weekend hackers build real software &amp; robotics together.
+              </p>
+              <p>
+                Every semester brings <strong className="text-black font-semibold">4 tech verticals</strong>,
+                weekly coding duels, PCB &amp; rover jams, and 36-hour campus hackathons{' '}
+                <span aria-hidden="true">🚀✨</span>
+              </p>
+            </div>
+
+            {/* Live Counters Strip */}
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-xl">
+              {[
+                { val: counts.members, label: 'Builders' },
+                { val: counts.projects, label: 'Shipped' },
+                { val: counts.events, label: 'Events' },
+                { val: counts.verticals, label: 'Tracks' },
+              ].map((s) => (
+                <div
+                  key={s.label}
+                  className="rounded-xl border border-black/10 bg-white/75 px-3.5 py-3 shadow-sm"
+                >
+                  <div className="font-bstack-display font-black text-2xl text-black tabular-nums">
+                    {s.val}
+                  </div>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-black/60">
+                    {s.label}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Gradient-Bordered White Pill CTAs */}
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="relative inline-flex rounded-full">
+                <ApeIridescentBorder rx={999} strokeWidth={2} />
+                <SpecularButton
+                  size="md"
+                  radius={999}
+                  tint="#ffffff"
+                  tintOpacity={1}
+                  textColor="#0B0C10"
+                  lineColor="#0054FA"
+                  baseColor="#A281FF"
+                  onClick={() => jumpTo('verticals')}
+                  className="font-mono text-xs font-bold uppercase tracking-[0.14em] shadow-md"
+                >
+                  <span>Get Started</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </SpecularButton>
+              </div>
+
+              <div className="relative inline-flex rounded-full">
+                <ApeIridescentBorder rx={999} strokeWidth={1.5} />
+                <SpecularButton
+                  size="md"
+                  radius={999}
+                  tint="#0054FA"
+                  tintOpacity={0.95}
+                  textColor="#ffffff"
+                  lineColor="#89D0FF"
+                  onClick={() => jumpTo('events')}
+                  className="font-mono text-xs font-bold uppercase tracking-[0.14em]"
+                >
+                  <span>Go Events</span>
+                </SpecularButton>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Right Foreground Tilted Spotlight Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 28 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-5 flex justify-center lg:justify-end"
+            style={{ perspective: '900px' }}
+          >
+            <div
+              className="group relative w-full max-w-[380px] rounded-3xl bg-[#0B0C14] text-white p-5 shadow-[0_32px_70px_rgba(0,0,0,0.28)] transition-transform duration-500 hover:rotate-0"
+              style={{
+                transform: 'rotateX(6deg) rotateY(-10deg) rotateZ(2deg)',
+              }}
             >
-              <path
-                d="M 20 80 C 15 25, 200 15, 450 20 C 580 25, 600 70, 560 120 C 510 160, 250 155, 60 140 C 10 135, 10 60, 140 40 C 260 20, 500 30, 570 70"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeDasharray="1800"
-                strokeDashoffset={inView ? '0' : '1800'}
-                style={{ transition: 'stroke-dashoffset 1.8s ease-out' }}
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
+              <ApeIridescentBorder rx={24} strokeWidth={2} />
 
-          {/* "MAKE" / "BREAK" / "SHIP." row */}
-          <div className="flex flex-wrap items-center gap-4 sm:gap-8 mt-6">
-            {/* MAKE (teal) with wavy underline */}
-            <div className="relative inline-block transform -rotate-2">
-              <span className="font-display font-black text-4xl sm:text-6xl md:text-7xl text-[#5DCAA5]">
-                MAKE
-              </span>
-              {/* Wavy underline */}
-              <svg
-                className="wobble-doodle absolute -bottom-3 left-0 w-full h-4 text-[#5DCAA5]"
-                viewBox="0 0 160 20"
-                fill="none"
-              >
-                <path
-                  d="M 5 10 Q 25 2, 45 10 T 85 10 T 125 10 T 155 10"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray="300"
-                  strokeDashoffset={inView ? '0' : '300'}
-                  style={{ transition: 'stroke-dashoffset 1.2s ease-out 0.4s' }}
+              <div className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-black mb-4 border border-white/10">
+                <img
+                  src="/images/project-hackathon.jpg"
+                  alt="B/Hack Winter Sprint"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-              </svg>
-            </div>
+                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 font-mono text-[10px] uppercase tracking-wider text-white">
+                  36H Sprint
+                </span>
+              </div>
 
-            {/* BREAK (crossed out, coral) with crack lines above */}
-            <div className="relative inline-block transform rotate-3">
-              {/* Crack lines doodle */}
-              <svg
-                className="wobble-doodle absolute -top-5 left-1/3 w-12 h-6 text-[#F0997B]"
-                viewBox="0 0 50 24"
-                fill="none"
-              >
-                <path
-                  d="M 5 20 L 20 5 L 30 18 L 45 2"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span className="relative font-display font-black text-4xl sm:text-6xl md:text-7xl text-[#F0997B]">
-                BREAK
-                <span className="absolute left-0 right-0 top-1/2 h-[4px] bg-[#E6EDF7] transform -rotate-6" />
-              </span>
-            </div>
+              <div className="font-bstack-display font-black uppercase text-2xl tracking-tight text-white">
+                B/Hack Winter Sprint
+              </div>
+              <p className="mt-1.5 text-xs sm:text-sm text-white/70 leading-relaxed">
+                120+ campus builders teaming up to prototype, solder, and pitch working products in 36 hours.
+              </p>
 
-            {/* SHIP. (huge, blue, running off edge) */}
-            <div className="inline-block transform -rotate-1">
-              <span className="font-display font-black text-5xl sm:text-7xl md:text-8xl text-[#85B7EB]">
-                SHIP.
-              </span>
+              <div className="mt-5">
+                <SpecularButton
+                  size="sm"
+                  radius={999}
+                  tint="#ffffff"
+                  tintOpacity={1}
+                  textColor="#0B0C10"
+                  lineColor="#A281FF"
+                  onClick={() => jumpTo('events')}
+                  className="font-mono text-[11px] font-bold uppercase tracking-[0.14em]"
+                >
+                  <span>What&apos;s This</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </SpecularButton>
+              </div>
             </div>
-
-            {/* Doodled laptop with code brackets */}
-            <div className="inline-block ml-auto transform rotate-6">
-              <svg className="wobble-doodle w-14 h-14 text-[#E6EDF7]/70" viewBox="0 0 64 64" fill="none">
-                <rect x="12" y="16" width="40" height="26" rx="2" stroke="currentColor" strokeWidth="2" />
-                <path d="M 6 46 L 58 46 L 52 50 L 12 50 Z" stroke="currentColor" strokeWidth="2" />
-                <path d="M 24 26 L 20 29 L 24 32" stroke="#67E8F9" strokeWidth="2" strokeLinecap="round" />
-                <path d="M 40 26 L 44 29 L 40 32" stroke="#67E8F9" strokeWidth="2" strokeLinecap="round" />
-                <line x1="30" y1="34" x2="34" y2="24" stroke="#67E8F9" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
-          </div>
-
-          {/* Doodled rocket with smoke trail & sparkles */}
-          <div className="absolute -top-16 right-0 sm:right-12 hidden sm:block pointer-events-none">
-            <svg className="wobble-doodle w-20 h-20 text-[#D85A30]" viewBox="0 0 80 80" fill="none">
-              <path
-                d="M 45 15 C 45 15, 65 25, 68 45 C 60 48, 55 50, 50 56 L 38 44 C 42 38, 44 32, 45 15 Z"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-              <path d="M 32 50 L 22 56 L 26 44" stroke="currentColor" strokeWidth="2" />
-              <path d="M 52 68 L 56 78 L 44 74" stroke="currentColor" strokeWidth="2" />
-              <path
-                d="M 30 60 C 20 70, 10 72, 5 75"
-                stroke="#67E8F9"
-                strokeWidth="2"
-                strokeDasharray="3 3"
-              />
-            </svg>
-          </div>
+          </motion.div>
         </div>
-
-        {/* Minimalist club intro */}
-        <div
-          className={`max-w-3xl mx-auto mt-14 select-text transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
-            inView ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
-          }`}
-          style={{ transitionDelay: '150ms' }}
-        >
-          <p className="font-mono font-medium text-xs sm:text-sm uppercase tracking-[0.16em] text-[#19DC84] mb-3">
-            Bosscoder School of Technology
-          </p>
-          <p className="font-body font-normal text-lg sm:text-[22px] leading-[1.55] tracking-[-0.015em] text-[#E6ECF7]">
-            We&apos;re a crew of students who stay up late writing code, wiring hardware, breaking
-            prototypes, and shipping things that actually work.
-          </p>
-        </div>
-
-        {/* Four Staggered Counters set at different heights */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 mt-20 pt-8 relative">
-          {/* Counter 1: Members */}
-          <div className="glass glow-violet p-4 sm:p-5 rounded-2xl transform -rotate-2 hover:rotate-0 self-start">
-            <div className="font-display font-black text-3xl sm:text-5xl text-[#A78BFA] [text-shadow:0_0_22px_rgba(139,92,246,0.65)]">
-              {counts.members}
-            </div>
-            <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
-              members
-            </div>
-            <div className="font-body text-xs sm:text-[13px] text-[#9CA3AF] mt-1.5">
-              coders, makers &amp; night owls
-            </div>
-          </div>
-
-          {/* Counter 2: Projects (Staggered lower) */}
-          <div className="glass glow-green p-4 sm:p-5 rounded-2xl transform rotate-3 hover:rotate-0 md:mt-8 self-center">
-            <div className="font-display font-black text-3xl sm:text-5xl text-[#3DDBA6] [text-shadow:0_0_22px_rgba(29,158,117,0.65)]">
-              {counts.projects}
-            </div>
-            <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
-              projects built
-            </div>
-            <div className="font-body text-xs sm:text-[13px] text-[#9CA3AF] mt-1.5">
-              rovers, apps, tools &amp; bots
-            </div>
-          </div>
-
-          {/* Counter 3: Events */}
-          <div className="glass glow-coral p-4 sm:p-5 rounded-2xl transform -rotate-1 hover:rotate-0 self-start">
-            <div className="font-display font-black text-3xl sm:text-5xl text-[#FF8F63] [text-shadow:0_0_22px_rgba(232,87,42,0.65)]">
-              {counts.events}
-            </div>
-            <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
-              events & jams
-            </div>
-            <div className="font-body text-xs sm:text-[13px] text-[#9CA3AF] mt-1.5">
-              hackathons, workshops &amp; jams
-            </div>
-          </div>
-
-          {/* Counter 4: Verticals with doodled circle around "4" */}
-          <div className="glass glow-blue p-4 sm:p-5 rounded-2xl transform rotate-2 hover:rotate-0 md:mt-12 self-end relative">
-            <div className="relative inline-block font-display font-black text-3xl sm:text-5xl text-[#63B0FF] [text-shadow:0_0_22px_rgba(55,138,221,0.65)]">
-              {counts.verticals}
-              {/* Doodled circle around 4 */}
-              <svg
-                className="wobble-doodle absolute -inset-2 w-14 h-14 text-[#D85A30] pointer-events-none"
-                viewBox="0 0 60 60"
-                fill="none"
-              >
-                <circle
-                  cx="30"
-                  cy="30"
-                  r="24"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeDasharray="200"
-                  strokeDashoffset={inView ? '0' : '200'}
-                  style={{ transition: 'stroke-dashoffset 1.4s ease-out 0.6s' }}
-                />
-              </svg>
-            </div>
-            <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#E6EDF7] mt-1">
-              verticals
-            </div>
-            <div className="font-body text-xs sm:text-[13px] text-[#9CA3AF] mt-1.5">
-              Algo · Uild · Hack · Dev
-            </div>
-          </div>
-
-          {/* Hand-drawn arrow with "that's us" note */}
-          <div className="hidden lg:flex items-center gap-2 absolute -top-12 right-20 text-[#67E8F9]">
-            <span className="font-mono text-xs uppercase tracking-[0.14em] font-medium">that&apos;s us!</span>
-            <svg className="wobble-doodle w-12 h-8" viewBox="0 0 60 30" fill="none">
-              <path
-                d="M 5 5 Q 30 8, 48 24 M 36 24 L 50 25 L 48 12"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
-        </div>
-
-
       </div>
     </section>
   );
