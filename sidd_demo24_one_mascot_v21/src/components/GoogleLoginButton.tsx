@@ -9,7 +9,6 @@ interface GoogleUser {
   email: string;
   picture?: string;
   email_verified?: boolean;
-  accessToken?: string;
 }
 
 interface GoogleTokenResponse {
@@ -63,21 +62,60 @@ declare global {
   }
 }
 
-const STORAGE_KEY = 'bstack_google_auth_user';
-const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
+const LEGACY_STORAGE_KEY = 'bstack_google_auth_user';
+const RAW_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
+const IS_CLIENT_SECRET_MISCONFIGURED = /^GOCSPX-/i.test(RAW_GOOGLE_CLIENT_ID);
+const IS_VALID_CLIENT_ID =
+  /^[a-zA-Z0-9._-]+\.apps\.googleusercontent\.com$/.test(RAW_GOOGLE_CLIENT_ID);
+const GOOGLE_CLIENT_ID = IS_VALID_CLIENT_ID ? RAW_GOOGLE_CLIENT_ID : '';
 
-function decodeJwtPayload(token: string): GoogleUser | null {
+function sanitizeAvatarUrl(url?: string): string | undefined {
+  if (!url || typeof url !== 'string') return undefined;
   try {
-    const base64Url = token.split('.')[1];
-    if (!base64Url) return null;
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+interface GoogleJwtPayload {
+  sub?: unknown;
+  name?: unknown;
+  email?: unknown;
+  picture?: unknown;
+  email_verified?: unknown;
+  aud?: unknown;
+  iss?: unknown;
+  exp?: unknown;
+}
+
+function decodeAndValidateIdToken(token: string, expectedClientId: string): GoogleUser | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
     const jsonPayload = decodeURIComponent(
       atob(base64)
         .split('')
         .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
         .join('')
     );
-    return JSON.parse(jsonPayload) as GoogleUser;
+    const payload = JSON.parse(jsonPayload) as GoogleJwtPayload;
+
+    const validIssuers = new Set(['https://accounts.google.com', 'accounts.google.com']);
+    if (typeof payload.iss !== 'string' || !validIssuers.has(payload.iss)) return null;
+    if (payload.aud !== expectedClientId) return null;
+    if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) return null;
+    if (typeof payload.sub !== 'string' || typeof payload.email !== 'string') return null;
+
+    return {
+      sub: payload.sub,
+      name: typeof payload.name === 'string' && payload.name.trim() ? payload.name : payload.email,
+      email: payload.email,
+      picture: sanitizeAvatarUrl(typeof payload.picture === 'string' ? payload.picture : undefined),
+      email_verified: payload.email_verified === true,
+    };
   } catch {
     return null;
   }
@@ -146,28 +184,23 @@ export default function GoogleLoginButton() {
   const [modalOpen, setModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [user, setUser] = useState<GoogleUser | null>(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as GoogleUser) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState<GoogleUser | null>(null);
 
+  const accessTokenRef = useRef<string | null>(null);
   const googleBtnHostRef = useRef<HTMLDivElement | null>(null);
 
-  const persistUser = useCallback((nextUser: GoogleUser | null) => {
-    setUser(nextUser);
+  // Clear any legacy token data previously persisted in localStorage
+  useEffect(() => {
     try {
-      if (nextUser) {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
-      } else {
-        window.localStorage.removeItem(STORAGE_KEY);
-      }
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
-      // ignore storage quota errors
+      // ignore storage access errors
     }
+  }, []);
+
+  const updateSession = useCallback((nextUser: GoogleUser | null, token?: string | null) => {
+    accessTokenRef.current = token ?? null;
+    setUser(nextUser);
   }, []);
 
   // Close modal on Escape
@@ -180,7 +213,7 @@ export default function GoogleLoginButton() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modalOpen]);
 
-  // Initialize official Google Sign-In button inside modal when client ID is present
+  // Initialize official Google Sign-In button inside modal when valid client ID is present
   useEffect(() => {
     if (!modalOpen || user || !GOOGLE_CLIENT_ID) return;
     let cancelled = false;
@@ -192,18 +225,18 @@ export default function GoogleLoginButton() {
           client_id: GOOGLE_CLIENT_ID,
           callback: (res) => {
             if (!res.credential) return;
-            const profile = decodeJwtPayload(res.credential);
+            const profile = decodeAndValidateIdToken(res.credential, GOOGLE_CLIENT_ID);
             if (profile) {
-              persistUser(profile);
+              updateSession(profile, null);
               setError(null);
               setModalOpen(false);
             } else {
-              setError('Unable to decode Google sign-in token.');
+              setError('Unable to verify Google sign-in token.');
             }
           },
         });
         if (googleBtnHostRef.current) {
-          googleBtnHostRef.current.innerHTML = '';
+          googleBtnHostRef.current.replaceChildren();
           google.accounts.id.renderButton(googleBtnHostRef.current, {
             theme: 'filled_black',
             size: 'large',
@@ -222,14 +255,20 @@ export default function GoogleLoginButton() {
     return () => {
       cancelled = true;
     };
-  }, [modalOpen, user, persistUser]);
+  }, [modalOpen, user, updateSession]);
 
   // Trigger real Google OAuth 2.0 popup directly via SpecularButton
   const handleGoogleOAuthPopup = async () => {
     setError(null);
+    if (IS_CLIENT_SECRET_MISCONFIGURED) {
+      setError(
+        'A Google Client Secret (GOCSPX-...) was provided instead of a Client ID. Please replace VITE_GOOGLE_CLIENT_ID with your OAuth 2.0 Client ID ending in .apps.googleusercontent.com and rotate that secret in Google Cloud Console.'
+      );
+      return;
+    }
     if (!GOOGLE_CLIENT_ID) {
       setError(
-        'VITE_GOOGLE_CLIENT_ID is not configured yet. Add your Google OAuth Client ID to enable sign-in.'
+        'VITE_GOOGLE_CLIENT_ID is not configured with a valid Google OAuth Client ID (*.apps.googleusercontent.com). Set it in your environment variables to enable Google sign-in.'
       );
       return;
     }
@@ -255,8 +294,23 @@ export default function GoogleLoginButton() {
               },
             });
             if (!resp.ok) throw new Error('Failed to fetch Google user profile.');
-            const profile = (await resp.json()) as GoogleUser;
-            persistUser({ ...profile, accessToken: tokenRes.access_token });
+            const rawProfile = (await resp.json()) as Partial<GoogleUser>;
+            if (typeof rawProfile.sub !== 'string' || typeof rawProfile.email !== 'string') {
+              throw new Error('Incomplete Google user profile returned.');
+            }
+            updateSession(
+              {
+                sub: rawProfile.sub,
+                name:
+                  typeof rawProfile.name === 'string' && rawProfile.name.trim()
+                    ? rawProfile.name
+                    : rawProfile.email,
+                email: rawProfile.email,
+                picture: sanitizeAvatarUrl(rawProfile.picture),
+                email_verified: rawProfile.email_verified === true,
+              },
+              tokenRes.access_token
+            );
             setError(null);
             setModalOpen(false);
           } catch (fetchErr) {
@@ -283,12 +337,12 @@ export default function GoogleLoginButton() {
   };
 
   const handleSignOut = () => {
-    const token = user?.accessToken;
+    const token = accessTokenRef.current;
     if (token && window.google?.accounts?.oauth2) {
       window.google.accounts.oauth2.revoke(token);
     }
     window.google?.accounts?.id?.disableAutoSelect();
-    persistUser(null);
+    updateSession(null, null);
     setError(null);
   };
 
@@ -460,7 +514,15 @@ export default function GoogleLoginButton() {
                     <div className="rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-3 text-xs text-[#9A9CA6] flex items-start gap-2.5">
                       <ShieldCheck className="w-4 h-4 text-[#67E8F9] shrink-0 mt-0.5" />
                       <span>
-                        Awaiting <code className="text-white">VITE_GOOGLE_CLIENT_ID</code>. Provide your Google OAuth Client ID to activate one-click Google login.
+                        {IS_CLIENT_SECRET_MISCONFIGURED ? (
+                          <>
+                            <code className="text-white">VITE_GOOGLE_CLIENT_ID</code> appears to contain a Client Secret (<code className="text-amber-300">GOCSPX-...</code>). Replace it with your public OAuth Client ID ending in <code className="text-white">.apps.googleusercontent.com</code>.
+                          </>
+                        ) : (
+                          <>
+                            Set <code className="text-white">VITE_GOOGLE_CLIENT_ID</code> in environment variables to your Google OAuth Web Client ID (<code className="text-white">*.apps.googleusercontent.com</code>) to activate Google Sign-In.
+                          </>
+                        )}
                       </span>
                     </div>
                   )}
