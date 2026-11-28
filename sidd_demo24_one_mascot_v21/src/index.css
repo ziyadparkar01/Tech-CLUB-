@@ -11,8 +11,6 @@
   --color-vunit: #1D9E75;
   --color-vhack: #D85A30;
   --color-vdev: #378ADD;
-  --color-ape-blue: #0054FA;
-  --color-ape-grey: #EAEEF5;
 }
 
 /* Base resets & typography */
@@ -445,66 +443,4 @@ select.glass-inset option { background: #14102E; color: #E9EAF2; }
   display: inline-flex;
   align-items: center;
   gap: inherit;
-}
-
-/* ApeChain kinetic vertical clone typography hover */
-.ape-clone-trigger {
-  position: relative;
-  display: inline-flex;
-  overflow: hidden;
-  vertical-align: bottom;
-}
-.ape-clone-main {
-  display: inline-block;
-  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
-}
-.ape-clone-copy {
-  position: absolute;
-  left: 0;
-  top: 100%;
-  display: inline-block;
-  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
-}
-.group:hover .ape-clone-main,
-.ape-clone-trigger:hover .ape-clone-main {
-  transform: translate3d(0, -100%, 0);
-}
-.group:hover .ape-clone-copy,
-.ape-clone-trigger:hover .ape-clone-copy {
-  transform: translate3d(0, -100%, 0);
-}
-
-/* ApeChain infinite marquee rows */
-@keyframes ape-marquee-left {
-  0% { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(-33.3333%, 0, 0); }
-}
-@keyframes ape-marquee-right {
-  0% { transform: translate3d(-33.3333%, 0, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-.animate-ape-marquee-left {
-  display: flex;
-  width: max-content;
-  animation: ape-marquee-left 34s linear infinite;
-  will-change: transform;
-}
-.animate-ape-marquee-right {
-  display: flex;
-  width: max-content;
-  animation: ape-marquee-right 38s linear infinite;
-  will-change: transform;
-}
-.animate-ape-marquee-left:hover,
-.animate-ape-marquee-right:hover {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-ape-marquee-left,
-  .animate-ape-marquee-right {
-    animation: none;
-  }
 }
