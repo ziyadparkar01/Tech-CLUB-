@@ -53,8 +53,8 @@ export default function BstackHero({ ready = true }: BstackHeroProps) {
       aria-label="Bosscoder School of Technology Tech Club Hero"
       className="bstack-landing relative z-20 w-full min-h-[100svh] bg-[#000000] text-white flex flex-col justify-between overflow-x-clip"
     >
-      {/* Top Clearance for Floating Dynamic Island Navbar */}
-      <div className="h-[74px] sm:h-[84px] shrink-0" aria-hidden="true" />
+      {/* Top clearance for the hanging Dynamic Island navbar */}
+      <div className="h-[56px] sm:h-[60px] shrink-0" aria-hidden="true" />
 
       {/* Main Hero Composition */}
       <div className="relative w-full flex-1 flex flex-col justify-center py-8 sm:py-10">

@@ -184,6 +184,11 @@ function SiteApp() {
       scrollToY(0);
       return;
     }
+    if (sectionId === 'join') {
+      const el = document.getElementById('contact') ?? document.getElementById('join');
+      if (el) scrollToElement(el);
+      return;
+    }
     const targetId = sectionId === 'join' ? 'contact' : sectionId;
     const el = document.getElementById(targetId);
     if (el) scrollToElement(el);

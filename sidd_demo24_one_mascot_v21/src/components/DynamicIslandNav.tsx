@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { ArrowUp, ArrowUpRight, ChevronDown, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface DynamicIslandNavProps {
   activeSection: string;
@@ -11,43 +11,94 @@ interface DynamicIslandNavProps {
 interface IslandNavItem {
   id: string;
   label: string;
-  hint: string;
 }
 
 const ISLAND_NAV_ITEMS: IslandNavItem[] = [
-  { id: 'home', label: 'Home', hint: 'Overview & hero' },
-  { id: 'about', label: 'About', hint: 'Club culture' },
-  { id: 'verticals', label: 'Verticals', hint: '4 tech tracks' },
-  { id: 'projects', label: 'Projects', hint: 'Student builds' },
-  { id: 'events', label: 'Events', hint: 'Hackathons & CRT' },
-  { id: 'team', label: 'Crew', hint: 'Core members' },
+  { id: 'home', label: 'Home' },
+  { id: 'about', label: 'About' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'events', label: 'Events' },
+  { id: 'team', label: 'Crew' },
 ];
 
-type IslandMode = 'boot' | 'notch' | 'expanded';
+const SECTION_LABELS: Record<string, string> = {
+  home: 'Home',
+  about: 'About',
+  verticals: 'Verticals',
+  projects: 'Projects',
+  events: 'Events',
+  team: 'Crew',
+};
 
-const NOTCH_FILL = '#111319';
+const NOTCH_FILL = '#000000';
+const NOTCH_RIM = 'rgba(255, 255, 255, 0.14)';
+const NOTCH_RIM_OPEN = 'rgba(59, 130, 246, 0.42)';
 
+// True iPhone Dynamic Island spring: liquid, snappy, zero harsh bounce
 const ISLAND_SPRING = {
   type: 'spring' as const,
-  stiffness: 390,
-  damping: 30,
-  mass: 0.86,
-};
-
-const CONTENT_TRANSITION = {
-  duration: 0.22,
-  ease: [0.16, 1, 0.3, 1] as const,
-};
-
-const TACTILE_EXPAND_SPRING = {
-  type: 'spring' as const,
-  stiffness: 500,
+  stiffness: 290,
   damping: 26,
-  mass: 0.68,
+  mass: 0.82,
 };
 
-const RING_RADIUS = 8.5;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const WINDOW_SPRING = {
+  type: 'spring' as const,
+  stiffness: 380,
+  damping: 30,
+  mass: 0.7,
+};
+
+interface IslandDimensions {
+  collapsedWidth: number;
+  expandedWidth: number;
+  collapsedHeight: number;
+  expandedHeight: number;
+  isCompactViewport: boolean;
+}
+
+function getResponsiveDimensions(viewportWidth: number): IslandDimensions {
+  // Reserve 30px for left/right concave NotchEars + minimum 24px outer screen margin
+  const maxSafeBody = Math.max(210, viewportWidth - 54);
+
+  if (viewportWidth < 400) {
+    return {
+      collapsedWidth: Math.min(164, maxSafeBody),
+      expandedWidth: maxSafeBody,
+      collapsedHeight: 36,
+      expandedHeight: 42,
+      isCompactViewport: true,
+    };
+  }
+
+  if (viewportWidth < 640) {
+    return {
+      collapsedWidth: 176,
+      expandedWidth: Math.min(390, maxSafeBody),
+      collapsedHeight: 38,
+      expandedHeight: 44,
+      isCompactViewport: true,
+    };
+  }
+
+  if (viewportWidth < 1024) {
+    return {
+      collapsedWidth: 184,
+      expandedWidth: Math.min(468, maxSafeBody),
+      collapsedHeight: 38,
+      expandedHeight: 44,
+      isCompactViewport: false,
+    };
+  }
+
+  return {
+    collapsedWidth: 188,
+    expandedWidth: Math.min(484, maxSafeBody),
+    collapsedHeight: 38,
+    expandedHeight: 46,
+    isCompactViewport: false,
+  };
+}
 
 function NotchEar({
   side,
@@ -58,12 +109,10 @@ function NotchEar({
 }) {
   const isLeft = side === 'left';
   return (
-    <motion.svg
-      layout="position"
-      transition={ISLAND_SPRING}
-      width="18"
-      height="18"
-      viewBox="0 0 18 18"
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
       fill="none"
       aria-hidden="true"
       className={`shrink-0 relative z-10 pointer-events-none select-none ${
@@ -73,22 +122,58 @@ function NotchEar({
       <path
         d={
           isLeft
-            ? 'M0 0 H18 V18 H17.5 A17.5 17.5 0 0 0 0 0.5 Z'
-            : 'M0 0 H18 V0.5 A17.5 17.5 0 0 0 0.5 18 H0 Z'
+            ? 'M0 0 H16 V16 H15.5 A15.5 15.5 0 0 0 0 0.5 Z'
+            : 'M0 0 H16 V0.5 A15.5 15.5 0 0 0 0.5 16 H0 Z'
         }
         fill={NOTCH_FILL}
       />
       <path
         d={
           isLeft
-            ? 'M0 0.5 A17.5 17.5 0 0 1 17.5 18'
-            : 'M0.5 18 A17.5 17.5 0 0 1 18 0.5'
+            ? 'M0 0.5 A15.5 15.5 0 0 1 15.5 16'
+            : 'M0.5 16 A15.5 15.5 0 0 1 16 0.5'
         }
         stroke={strokeColor}
         strokeWidth="1"
-        className="transition-[stroke] duration-200"
+        className="transition-[stroke] duration-300 ease-out"
       />
-    </motion.svg>
+    </svg>
+  );
+}
+
+/** Glossy electric-blue rounded-square app badge matching the Supaste Dynamic Island icon */
+function IslandBrandIcon({
+  isOpen,
+  compact,
+}: {
+  isOpen: boolean;
+  compact: boolean;
+}) {
+  return (
+    <motion.span
+      aria-hidden="true"
+      animate={{ scale: isOpen ? 1.06 : 1 }}
+      whileHover={{ scale: 1.12 }}
+      whileTap={{ scale: 0.92 }}
+      transition={WINDOW_SPRING}
+      className={`relative rounded-[6px] shrink-0 overflow-hidden block ${
+        compact ? 'w-[20px] h-[20px]' : 'w-[23px] h-[23px]'
+      }`}
+      style={{
+        background:
+          'linear-gradient(180deg, #93C5FD 0%, #3B82F6 26%, #0055FF 68%, #003AD6 100%)',
+        boxShadow:
+          'inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -2px 4px rgba(0, 20, 100, 0.45), 0 0 10px rgba(0, 85, 255, 0.42)',
+      }}
+    >
+      <span
+        className="absolute inset-x-[2.5px] top-[2px] h-[4.5px] rounded-full pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.22) 100%)',
+        }}
+      />
+    </motion.span>
   );
 }
 
@@ -97,43 +182,64 @@ export default function DynamicIslandNav({
   onNavigate,
   ready = true,
 }: DynamicIslandNavProps) {
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
+  const [canHover, setCanHover] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      : true
+  );
+  const [dims, setDims] = useState<IslandDimensions>(() =>
+    typeof window !== 'undefined'
+      ? getResponsiveDimensions(window.innerWidth)
+      : getResponsiveDimensions(1280)
   );
   const [hovered, setHovered] = useState(false);
-  const [pinnedOpen, setPinnedOpen] = useState(false);
-  const [activeHovered, setActiveHovered] = useState(false);
+  const [tappedOpen, setTappedOpen] = useState(false);
+  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [booted, setBooted] = useState(ready);
   const [nudging, setNudging] = useState(false);
-  const [scrollPct, setScrollPct] = useState(0);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const hoverTimeoutRef = useRef<number | null>(null);
-  const progressCircleRef = useRef<SVGCircleElement | null>(null);
-  const scrollProgressRef = useRef(0);
+  const scrollTrackRef = useRef<HTMLDivElement | null>(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const prevSectionRef = useRef(activeSection);
 
-  const bindProgressCircle = useCallback((el: SVGCircleElement | null) => {
-    progressCircleRef.current = el;
-    if (el) {
-      el.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - scrollProgressRef.current)}`;
-    }
-  }, []);
+  const isOpen = booted && (hovered || tappedOpen);
+  const activeLabel = SECTION_LABELS[activeSection] ?? 'Home';
+  const activeItemInList = ISLAND_NAV_ITEMS.some((i) => i.id === activeSection)
+    ? activeSection
+    : 'home';
+  const slidingWindowId = hoveredItemId ?? activeItemInList;
 
-  const activeItem =
-    ISLAND_NAV_ITEMS.find((item) => item.id === activeSection) ?? ISLAND_NAV_ITEMS[0];
-
-  const isOpen = hovered || pinnedOpen;
-
-  // Track desktop vs touch/mobile breakpoint
+  // Track pointer capability (mouse vs touch tablet/mobile) & responsive dimensions
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    setIsDesktop(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    const hoverMq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const onHoverMqChange = (e: MediaQueryListEvent) => {
+      setCanHover(e.matches);
+      setHovered(false);
+      setTappedOpen(false);
+      setHoveredItemId(null);
+    };
+    const updateDims = () => {
+      setDims(getResponsiveDimensions(window.innerWidth));
+    };
+
+    setCanHover(hoverMq.matches);
+    updateDims();
+
+    hoverMq.addEventListener('change', onHoverMqChange);
+    window.addEventListener('resize', updateDims, { passive: true });
+    window.addEventListener('orientationchange', updateDims, { passive: true });
+
+    return () => {
+      hoverMq.removeEventListener('change', onHoverMqChange);
+      window.removeEventListener('resize', updateDims);
+      window.removeEventListener('orientationchange', updateDims);
+    };
   }, []);
 
-  // Boot morph: starts as a tiny hardware notch and springs into resting notch once intro finishes
+  // Boot morph from compact hardware pill into resting notch
   useEffect(() => {
     if (!ready) {
       setBooted(false);
@@ -141,93 +247,45 @@ export default function DynamicIslandNav({
     }
     const timer = window.setTimeout(() => {
       setBooted(true);
-    }, 120);
+    }, 100);
     return () => window.clearTimeout(timer);
   }, [ready]);
 
-  // Subtle Dynamic Island live-activity pulse when crossing into a new section while collapsed
+  // Subtle iPhone live-activity pulse when active section changes while collapsed
   useEffect(() => {
     if (prevSectionRef.current !== activeSection) {
       prevSectionRef.current = activeSection;
-      setActiveHovered(false);
       if (!isOpen) {
         setNudging(true);
-        const timer = window.setTimeout(() => setNudging(false), 180);
+        const timer = window.setTimeout(() => setNudging(false), 220);
         return () => window.clearTimeout(timer);
       }
     }
   }, [activeSection, isOpen]);
 
-  // 120fps rAF scroll listener: updates SVG progress ring directly via ref with zero re-renders
-  useEffect(() => {
-    let rafId = 0;
-
-    const updateScroll = () => {
-      rafId = 0;
-      const y = window.scrollY;
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight
-      );
-      const progress = Math.min(1, Math.max(0, y / maxScroll));
-      scrollProgressRef.current = progress;
-
-      if (progressCircleRef.current) {
-        progressCircleRef.current.style.strokeDashoffset = `${
-          RING_CIRCUMFERENCE * (1 - progress)
-        }`;
-      }
-    };
-
-    const onScroll = () => {
-      if (!rafId) rafId = requestAnimationFrame(updateScroll);
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    updateScroll();
-
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  // Sync numeric scroll percentage only while expanded notch is open
-  useEffect(() => {
-    if (!isOpen) return;
-    let rafId = 0;
-    const syncPct = () => {
-      rafId = 0;
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight
-      );
-      const pct = Math.round(Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100)));
-      setScrollPct(pct);
-    };
-    const onScroll = () => {
-      if (!rafId) rafId = requestAnimationFrame(syncPct);
-    };
-    syncPct();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [isOpen]);
-
-  // Close expanded notch on Escape
+  // Close on Escape or outside tap
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setHovered(false);
-        setPinnedOpen(false);
-        setActiveHovered(false);
+        setTappedOpen(false);
+        setHoveredItemId(null);
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setHovered(false);
+        setTappedOpen(false);
+        setHoveredItemId(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -236,327 +294,332 @@ export default function DynamicIslandNav({
     };
   }, []);
 
+  const syncScrollBounds = useCallback(() => {
+    const el = scrollTrackRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  // Sync horizontal scroll bounds & ensure active pill is visible after open spring settles
+  useEffect(() => {
+    if (!isOpen) return;
+    const raf = requestAnimationFrame(syncScrollBounds);
+    const timer = window.setTimeout(() => {
+      const el = scrollTrackRef.current;
+      if (el) {
+        const activeBtn = el.querySelector<HTMLElement>('[data-active="true"]');
+        if (activeBtn) {
+          const left = activeBtn.offsetLeft;
+          const right = left + activeBtn.offsetWidth;
+          if (left < el.scrollLeft || right > el.scrollLeft + el.clientWidth) {
+            activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          }
+        }
+        syncScrollBounds();
+      }
+    }, 260);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [isOpen, dims.expandedWidth, activeSection, syncScrollBounds]);
+
   const handleMouseEnter = useCallback(() => {
-    if (!isDesktop) return;
+    if (!canHover || !booted) return;
     if (hoverTimeoutRef.current) {
       window.clearTimeout(hoverTimeoutRef.current);
       hoverTimeoutRef.current = null;
     }
     setHovered(true);
-  }, [isDesktop]);
+  }, [canHover, booted]);
 
   const handleMouseLeave = useCallback(() => {
-    if (!isDesktop) return;
-    setActiveHovered(false);
+    if (!canHover) return;
+    setHoveredItemId(null);
     if (hoverTimeoutRef.current) window.clearTimeout(hoverTimeoutRef.current);
     hoverTimeoutRef.current = window.setTimeout(() => {
       setHovered(false);
-      setPinnedOpen(false);
+      setTappedOpen(false);
       hoverTimeoutRef.current = null;
-    }, 220);
-  }, [isDesktop]);
+    }, 180);
+  }, [canHover]);
 
-  const handleClose = useCallback(() => {
-    if (hoverTimeoutRef.current) {
-      window.clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
+  const handleWheelScroll = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
+    const el = scrollTrackRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      el.scrollLeft += e.deltaY;
     }
-    setHovered(false);
-    setPinnedOpen(false);
-    setActiveHovered(false);
+  }, []);
+
+  const nudgeScroll = useCallback((dir: -1 | 1) => {
+    const el = scrollTrackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 120, behavior: 'smooth' });
   }, []);
 
   const handleNavigate = useCallback(
     (id: string) => {
-      handleClose();
+      if (hoverTimeoutRef.current) {
+        window.clearTimeout(hoverTimeoutRef.current);
+        hoverTimeoutRef.current = null;
+      }
+      setHovered(false);
+      setTappedOpen(false);
+      setHoveredItemId(null);
       onNavigate(id);
     },
-    [handleClose, onNavigate]
+    [onNavigate]
   );
 
-  // Resolve current notch mode
-  const mode: IslandMode = !booted ? 'boot' : isOpen ? 'expanded' : 'notch';
-  const bottomRadius = mode === 'expanded' ? 26 : mode === 'notch' ? 18 : 15;
+  const targetWidth = !booted ? 116 : isOpen ? dims.expandedWidth : dims.collapsedWidth;
+  const targetHeight = !booted ? 34 : isOpen ? dims.expandedHeight : dims.collapsedHeight;
+  const bottomRadius = !booted ? 15 : isOpen ? (dims.isCompactViewport ? 20 : 22) : 16;
+  const notchScale = !booted ? 1 : isOpen ? 1.012 : nudging ? 1.03 : 1;
+  const rimStroke = isOpen ? NOTCH_RIM_OPEN : NOTCH_RIM;
 
-  const isActiveExpanding = activeHovered && mode === 'expanded';
-  const notchScale =
-    mode === 'notch' && nudging
-      ? 1.045
-      : isActiveExpanding
-        ? 1.014
-        : 1;
-
-  const rimStroke = isActiveExpanding
-    ? 'rgba(180, 246, 206, 0.42)'
-    : 'rgba(255, 255, 255, 0.18)';
+  const maskGradient =
+    canScrollLeft && canScrollRight
+      ? 'linear-gradient(to right, transparent 0%, black 14px, black calc(100% - 14px), transparent 100%)'
+      : canScrollLeft
+        ? 'linear-gradient(to right, transparent 0%, black 14px, black 100%)'
+        : canScrollRight
+          ? 'linear-gradient(to right, black 0%, black calc(100% - 14px), transparent 100%)'
+          : 'none';
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Soft blur backdrop while expanded */}
-      <AnimatePresence>
-        {mode === 'expanded' && (
-          <motion.div
-            key="notch-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            onClick={handleClose}
-            aria-hidden="true"
-            className={`fixed inset-0 z-40 bg-black/55 backdrop-blur-[4px] ${
-              pinnedOpen ? 'pointer-events-auto' : 'pointer-events-none'
-            }`}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Subtle flush top bezel hairline so the curved notch ears blend seamlessly into the top edge */}
+      {/* Subtle top bezel hairline */}
       <div
         aria-hidden="true"
-        className="fixed top-0 inset-x-0 z-40 h-[1px] bg-gradient-to-r from-transparent via-white/[0.14] to-transparent pointer-events-none"
+        className="fixed top-0 inset-x-0 z-40 h-[1px] bg-gradient-to-r from-transparent via-white/[0.12] to-transparent pointer-events-none"
       />
 
-      {/* Flush Top-Center Hardware Notch Wrapper */}
-      <div className="bstack-landing fixed top-0 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+      {/* Flush Top-Center iPhone Dynamic Island */}
+      <div
+        className="bstack-landing fixed top-0 inset-x-0 z-50 flex justify-center px-2 sm:px-4 pointer-events-none"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
         <motion.div
-          layout
+          ref={wrapperRef}
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           initial={false}
           animate={{ scale: notchScale }}
-          transition={{
-            layout: ISLAND_SPRING,
-            scale: TACTILE_EXPAND_SPRING,
-          }}
+          transition={WINDOW_SPRING}
           style={{
             transformOrigin: 'top center',
             willChange: 'transform',
           }}
-          className="pointer-events-auto flex items-start"
+          className="pointer-events-auto flex items-start max-w-full"
         >
           {/* Left Concave Top Fillet */}
           <NotchEar side="left" strokeColor={rimStroke} />
 
-          {/* Flush-Top Notch Body */}
+          {/* Pure Black Dynamic Island Body — responsive numeric spring */}
           <motion.nav
             aria-label="Primary Navigation"
-            layout
             initial={false}
             animate={{
+              width: targetWidth,
+              height: targetHeight,
               borderBottomLeftRadius: bottomRadius,
               borderBottomRightRadius: bottomRadius,
             }}
-            transition={{
-              layout: ISLAND_SPRING,
-              borderBottomLeftRadius: ISLAND_SPRING,
-              borderBottomRightRadius: ISLAND_SPRING,
-            }}
+            transition={ISLAND_SPRING}
             style={{
               backgroundColor: NOTCH_FILL,
               borderTopLeftRadius: 0,
               borderTopRightRadius: 0,
-              borderBottomLeftRadius: bottomRadius,
-              borderBottomRightRadius: bottomRadius,
               borderColor: rimStroke,
-              willChange: 'transform',
+              willChange: 'width, height',
             }}
-            className={`relative overflow-hidden border-x border-b text-white transition-[border-color,box-shadow] duration-200 ${
-              isActiveExpanding
-                ? 'shadow-[0_24px_56px_-10px_rgba(0,0,0,0.96),0_10px_28px_-10px_rgba(180,246,206,0.22)]'
-                : 'shadow-[0_18px_44px_-12px_rgba(0,0,0,0.95)]'
+            className={`relative overflow-hidden border-x border-b text-white transition-[border-color,box-shadow] duration-300 ease-out ${
+              isOpen
+                ? 'shadow-[0_18px_46px_-8px_rgba(0,0,0,0.96),0_6px_22px_-8px_rgba(0,85,255,0.3)]'
+                : 'shadow-[0_14px_34px_-10px_rgba(0,0,0,0.95)]'
             }`}
           >
-            <AnimatePresence mode="popLayout" initial={false}>
-              {/* STATE 1: Booting compact hardware notch */}
-              {mode === 'boot' && (
-                <motion.div
-                  key="notch-boot"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.92, filter: 'blur(4px)' }}
-                  transition={CONTENT_TRANSITION}
-                  className="flex items-center justify-center gap-2.5 h-[34px] px-6 min-w-[116px]"
+            {!booted ? (
+              <div className="w-full h-full flex items-center justify-center gap-2.5 px-4">
+                <span aria-hidden="true" className="w-8 h-1 rounded-full bg-white/[0.14]" />
+                <span
+                  aria-hidden="true"
+                  className="w-2.5 h-2.5 rounded-full bg-[#11141B] ring-1 ring-white/[0.14]"
+                />
+              </div>
+            ) : (
+              <div
+                className={`relative w-full h-full flex items-center ${
+                  dims.isCompactViewport ? 'px-2.5 gap-2' : 'px-3.5 gap-2.5'
+                }`}
+              >
+                {/* Persistent Brand Icon -> Home (or tap to expand on touch devices) */}
+                <button
+                  type="button"
+                  onClick={() => (isOpen ? handleNavigate('home') : setTappedOpen(true))}
+                  aria-label={isOpen ? 'B/Stack Home' : 'Expand navigation menu'}
+                  className="shrink-0 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
                 >
-                  <span aria-hidden="true" className="w-8 h-1 rounded-full bg-white/[0.14]" />
-                  <span
-                    aria-hidden="true"
-                    className="w-2.5 h-2.5 rounded-full bg-[#191C26] ring-1 ring-white/[0.14]"
-                  />
-                </motion.div>
-              )}
+                  <IslandBrandIcon isOpen={isOpen} compact={dims.isCompactViewport} />
+                </button>
 
-              {/* STATE 2: Resting Compact Flush-Top Notch (hover or tap to open panel) */}
-              {mode === 'notch' && (
-                <motion.div
-                  key="notch-compact"
-                  initial={{ opacity: 0, scale: 0.94, filter: 'blur(4px)' }}
-                  animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, scale: 0.94, filter: 'blur(4px)' }}
-                  transition={CONTENT_TRANSITION}
-                  className="flex items-center justify-between gap-3 h-[40px] pl-4 pr-3 min-w-[164px] sm:min-w-[180px]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setPinnedOpen(true)}
-                    aria-expanded={false}
-                    aria-label={`Open navigation menu — currently in ${activeItem.label}`}
-                    className="flex items-center gap-2 flex-1 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4F6CE] rounded-full"
-                  >
-                    <div className="relative h-5 overflow-hidden flex items-center min-w-[76px]">
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.span
-                          key={activeItem.id}
-                          initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
-                          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                          exit={{ opacity: 0, y: -8, filter: 'blur(3px)' }}
-                          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                          className="text-[13px] font-medium text-white whitespace-nowrap shrink-0"
-                        >
-                          {activeItem.label}
-                        </motion.span>
-                      </AnimatePresence>
-                    </div>
-                  </button>
-
-                  {/* Scroll-progress ring + subtle expand chevron */}
-                  <button
-                    type="button"
-                    onClick={() => setPinnedOpen(true)}
-                    aria-label="Expand navigation notch"
-                    className="relative w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4F6CE]"
-                  >
-                    <svg
-                      width="22"
-                      height="22"
-                      viewBox="0 0 22 22"
-                      className="-rotate-90 absolute inset-0 m-auto pointer-events-none"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx="11"
-                        cy="11"
-                        r={RING_RADIUS}
-                        fill="none"
-                        stroke="rgba(255,255,255,0.12)"
-                        strokeWidth="1.6"
-                      />
-                      <circle
-                        ref={bindProgressCircle}
-                        cx="11"
-                        cy="11"
-                        r={RING_RADIUS}
-                        fill="none"
-                        stroke="#B4F6CE"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeDasharray={RING_CIRCUMFERENCE}
-                        strokeDashoffset={RING_CIRCUMFERENCE}
-                      />
-                    </svg>
-                    <ChevronDown className="w-3 h-3 text-white/85 relative z-10" />
-                  </button>
-                </motion.div>
-              )}
-
-              {/* STATE 3: Hover / Tap Expanded Notch Panel */}
-              {mode === 'expanded' && (
-                <motion.div
-                  key="notch-expanded"
-                  initial={{ opacity: 0, scale: 0.94, filter: 'blur(5px)' }}
-                  animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, scale: 0.94, filter: 'blur(4px)' }}
-                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                  className="w-[min(86vw,520px)] p-4 sm:p-5"
-                >
-                  {/* Header Row */}
-                  <div className="flex items-center justify-between gap-4 pb-3.5 border-b border-white/[0.08]">
-                    <div className="flex flex-col">
-                      <span className="font-bstack-display font-bold text-[14.5px] tracking-[-0.02em] text-white leading-none">
-                        Navigation
-                      </span>
-                      <span className="text-[11.5px] text-[#8E95A5] mt-1 leading-none">
-                        Bosscoder School of Technology
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleClose}
-                      aria-label="Collapse navigation notch"
-                      className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 text-white/85 hover:text-white flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4F6CE]"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* 2x3 Interactive Destination Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3.5">
-                    {ISLAND_NAV_ITEMS.map((item, idx) => {
-                      const isActive = activeSection === item.id;
-                      return (
-                        <motion.button
-                          key={item.id}
-                          type="button"
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{
-                            delay: 0.025 + idx * 0.022,
-                            duration: 0.22,
-                            ease: [0.16, 1, 0.3, 1],
-                            scale: TACTILE_EXPAND_SPRING,
-                            y: TACTILE_EXPAND_SPRING,
-                          }}
-                          whileHover={isActive ? { scale: 1.038, y: -1.5 } : { scale: 1.015 }}
-                          whileTap={{ scale: 0.97 }}
-                          onMouseEnter={() => {
-                            if (isActive) setActiveHovered(true);
-                          }}
-                          onMouseLeave={() => {
-                            if (isActive) setActiveHovered(false);
-                          }}
-                          onClick={() => handleNavigate(item.id)}
-                          aria-current={isActive ? 'page' : undefined}
-                          className={`group relative flex flex-col justify-between text-left rounded-[18px] p-3.5 min-h-[76px] border transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4F6CE] ${
-                            isActive
-                              ? 'bg-[#B4F6CE]/[0.12] hover:bg-[#B4F6CE]/[0.18] border-[#B4F6CE]/40 hover:border-[#B4F6CE]/70 hover:shadow-[0_10px_28px_-8px_rgba(180,246,206,0.28)] text-white'
-                              : 'bg-white/[0.035] hover:bg-white/[0.075] border-white/[0.06] hover:border-white/[0.14] text-white/90'
+                {/* Overlapping smooth cross-morph slot */}
+                <div className="relative flex-1 min-w-0 h-full flex items-center">
+                  <AnimatePresence initial={false}>
+                    {!isOpen ? (
+                      <motion.button
+                        key="island-label-collapsed"
+                        type="button"
+                        onClick={() => setTappedOpen(true)}
+                        aria-expanded={false}
+                        initial={{ opacity: 0, x: -6 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -8 }}
+                        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute inset-0 flex items-center gap-2 cursor-pointer focus-visible:outline-none"
+                      >
+                        <span
+                          className={`font-semibold tracking-[-0.02em] text-white whitespace-nowrap leading-none ${
+                            dims.isCompactViewport ? 'text-[12.5px]' : 'text-[13px]'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2 w-full">
-                            <span className="font-bstack-display font-semibold text-[14px] tracking-[-0.015em] whitespace-nowrap">
-                              {item.label}
-                            </span>
-                            <ArrowUpRight
-                              className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
-                                isActive ? 'text-[#B4F6CE]' : 'text-white/40 group-hover:text-white/80'
+                          B/Stack
+                        </span>
+                        <span aria-hidden="true" className="w-[1px] h-3 bg-white/[0.16] shrink-0" />
+                        <div className="relative h-4 overflow-hidden flex items-center flex-1 min-w-0">
+                          <AnimatePresence mode="wait" initial={false}>
+                            <motion.span
+                              key={activeSection}
+                              initial={{ opacity: 0, y: 6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -6 }}
+                              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                              className={`font-medium text-[#9A9CA6] whitespace-nowrap leading-none truncate ${
+                                dims.isCompactViewport ? 'text-[11.5px]' : 'text-[12px]'
                               }`}
-                            />
-                          </div>
-                          <span className="text-[11.5px] text-[#8E95A5] leading-tight mt-2">
-                            {item.hint}
-                          </span>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
+                            >
+                              {activeLabel}
+                            </motion.span>
+                          </AnimatePresence>
+                        </div>
+                      </motion.button>
+                    ) : (
+                      <motion.div
+                        key="island-scroll-expanded"
+                        initial={{
+                          opacity: 0,
+                          x: -12,
+                          clipPath: 'inset(0 100% 0 0 round 999px)',
+                        }}
+                        animate={{
+                          opacity: 1,
+                          x: 0,
+                          clipPath: 'inset(0 0% 0 0 round 999px)',
+                        }}
+                        exit={{
+                          opacity: 0,
+                          x: -8,
+                          clipPath: 'inset(0 100% 0 0 round 999px)',
+                        }}
+                        transition={ISLAND_SPRING}
+                        className="absolute inset-0 flex items-center gap-0.5"
+                      >
+                        {/* Left Scroll Nudge */}
+                        <button
+                          type="button"
+                          onClick={() => nudgeScroll(-1)}
+                          aria-label="Scroll menu left"
+                          tabIndex={canScrollLeft ? 0 : -1}
+                          className={`h-5 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 cursor-pointer ${
+                            canScrollLeft
+                              ? 'w-5 opacity-75 hover:opacity-100 text-white hover:bg-white/[0.08]'
+                              : 'w-0 opacity-0 pointer-events-none overflow-hidden'
+                          }`}
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
 
-                  {/* Bottom Utility Bar */}
-                  <div className="mt-3.5 pt-3 border-t border-white/[0.07] flex items-center justify-between text-[12px] text-[#8E95A5]">
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate('home')}
-                      className="inline-flex items-center gap-1.5 text-white/75 hover:text-white transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4F6CE] rounded-md"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                      <span>Back to top</span>
-                    </button>
-                    <span className="font-mono text-[11px] tabular-nums text-[#8E95A5]">
-                      {scrollPct}% read
-                    </span>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                        {/* Responsive Left-to-Right Scrollable Strip with Sliding Glass Window */}
+                        <div
+                          ref={scrollTrackRef}
+                          onScroll={syncScrollBounds}
+                          onWheel={handleWheelScroll}
+                          onMouseLeave={() => setHoveredItemId(null)}
+                          style={{
+                            maskImage: maskGradient,
+                            WebkitMaskImage: maskGradient,
+                          }}
+                          className={`flex-1 min-w-0 flex items-center overflow-x-auto no-scrollbar scroll-smooth touch-pan-x py-1 ${
+                            dims.isCompactViewport ? 'gap-1' : 'gap-1.5 justify-between'
+                          }`}
+                        >
+                          {ISLAND_NAV_ITEMS.map((item, idx) => {
+                            const isActive = activeSection === item.id;
+                            const isWindowTarget = slidingWindowId === item.id;
+                            return (
+                              <motion.button
+                                key={item.id}
+                                type="button"
+                                data-active={isActive}
+                                initial={{ opacity: 0, x: -10 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{
+                                  delay: 0.03 + idx * 0.025,
+                                  duration: 0.22,
+                                  ease: [0.22, 1, 0.36, 1],
+                                }}
+                                whileTap={{ scale: 0.94 }}
+                                onMouseEnter={() => {
+                                  if (canHover) setHoveredItemId(item.id);
+                                }}
+                                onClick={() => handleNavigate(item.id)}
+                                aria-current={isActive ? 'page' : undefined}
+                                className={`relative rounded-full font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6] ${
+                                  dims.isCompactViewport
+                                    ? 'px-2.5 py-1 text-[12px]'
+                                    : 'px-3.5 py-1.5 text-[13px]'
+                                } ${
+                                  isWindowTarget || isActive
+                                    ? 'text-white'
+                                    : 'text-[#9A9CA6]'
+                                }`}
+                              >
+                                {isWindowTarget && (
+                                  <motion.span
+                                    layoutId="iphone-island-sliding-window"
+                                    transition={WINDOW_SPRING}
+                                    className="absolute inset-0 rounded-full bg-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(0,85,255,0.22)]"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <span className="relative z-10">{item.label}</span>
+                              </motion.button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Right Scroll Nudge */}
+                        <button
+                          type="button"
+                          onClick={() => nudgeScroll(1)}
+                          aria-label="Scroll menu right"
+                          tabIndex={canScrollRight ? 0 : -1}
+                          className={`h-5 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 cursor-pointer ${
+                            canScrollRight
+                              ? 'w-5 opacity-75 hover:opacity-100 text-white hover:bg-white/[0.08]'
+                              : 'w-0 opacity-0 pointer-events-none overflow-hidden'
+                          }`}
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            )}
           </motion.nav>
 
           {/* Right Concave Top Fillet */}

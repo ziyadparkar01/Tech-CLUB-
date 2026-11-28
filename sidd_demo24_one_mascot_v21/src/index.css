@@ -362,3 +362,12 @@ select.glass-inset option { background: #14102E; color: #E9EAF2; }
 .term-cursor {
   animation: term-blink 1s step-end infinite;
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
