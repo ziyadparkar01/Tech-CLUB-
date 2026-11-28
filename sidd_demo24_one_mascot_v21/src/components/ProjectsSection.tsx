@@ -5,6 +5,7 @@ import { glowStyle, hexToRgb } from '../utils/glow';
 import { setMascot } from '../utils/mascotStore';
 import { ArrowUpRight, Github, Sparkles, X } from 'lucide-react';
 import { HoverBorderGradient } from './ui/hover-border-gradient';
+import CircularCarousel, { CircularCarouselItem } from './CircularCarousel';
 
 interface ProjectsSectionProps {
   scrollProgress: number;
@@ -105,6 +106,24 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
   const featuredProject = projects[activeIdx] ?? projects[0];
   const featuredRgb = hexToRgb(featuredProject?.verticalColor ?? '#7F77DD');
 
+  // 10 cards (2x loop of the 5 projects) so the 3D cylinder forms a full, continuous ring
+  const carouselItems: CircularCarouselItem[] = [...projects, ...projects].map((proj, idx) => ({
+    id: `${proj.id}-${idx}`,
+    src: proj.imageUrl,
+    alt: proj.title,
+    title: proj.title,
+    subtitle: proj.vertical,
+    customContent: proj.imageUrl ? undefined : (
+      <div
+        className={`w-full h-full bg-gradient-to-br ${proj.previewGradient} flex flex-col items-center justify-center p-6`}
+      >
+        <div className="w-full h-full max-w-[140px]">
+          {renderIllustration(proj.illustrationSvg)}
+        </div>
+      </div>
+    ),
+  }));
+
   // Keep page mascot synced with currently highlighted project
   useEffect(() => {
     setMascot({
@@ -172,6 +191,41 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
               Things we <span className="italic font-normal" style={SERIF}>built</span>.
             </h2>
           </motion.div>
+
+          {/* 3D Cylinder Project Carousel */}
+          <div className="relative w-full h-[360px] sm:h-[460px] lg:h-[560px] mt-2">
+            <CircularCarousel
+              items={carouselItems}
+              preset="cylinder"
+              intro="rise"
+              cardWidth={216}
+              aspectRatio={1}
+              speed={14}
+              captions={false}
+              gap={78}
+              tilt={-5}
+              curve={1}
+              perspective={1280}
+              autoplay="drift"
+              interval={3}
+              direction="left"
+              momentum={0.6}
+              snap
+              pauseOnHover
+              focusOnClick
+              draggable
+              parallax={0.3}
+              stretch={0.5}
+              fadeColor="#000000"
+              depthFade={0.55}
+              innerShade={0.6}
+              cornerRadius={12}
+              onItemClick={(_item, idx) => {
+                const proj = projects[idx % projects.length];
+                if (proj) setSelectedProject(proj);
+              }}
+            />
+          </div>
 
           {/* List + Live Preview Split */}
           <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
