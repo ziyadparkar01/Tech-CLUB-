@@ -38,7 +38,7 @@ function HomePage({
   return (
     <main className="relative z-10 w-full overflow-x-clip">
       {showOpening && <OpeningIntro onComplete={onIntroComplete} />}
-      <BstackHero ready={introDone} />
+      <BstackHero ready={introDone} onNavigate={onNavigate} />
       <AboutSection />
       <VerticalsSection onNavigate={onNavigate} />
       <EventsSection />
