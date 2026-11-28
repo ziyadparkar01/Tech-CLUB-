@@ -166,7 +166,7 @@ function NotchEar({
   );
 }
 
-/** Glossy electric-blue rounded-square app badge matching the Supaste Dynamic Island icon */
+/** Bosscoder School of Technology shield logo in Dynamic Island */
 function IslandBrandIcon({
   isOpen,
   compact,
@@ -181,22 +181,19 @@ function IslandBrandIcon({
       whileHover={{ scale: 1.12 }}
       whileTap={{ scale: 0.9 }}
       transition={WINDOW_SPRING}
-      className={`relative rounded-[6px] shrink-0 overflow-hidden block ${
+      className={`relative rounded-[5px] shrink-0 overflow-hidden block bg-white ${
         compact ? 'w-[20px] h-[20px]' : 'w-[23px] h-[23px]'
       }`}
       style={{
-        background:
-          'linear-gradient(180deg, #93C5FD 0%, #3B82F6 26%, #0055FF 68%, #003AD6 100%)',
         boxShadow:
-          'inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -2px 4px rgba(0, 20, 100, 0.45), 0 0 10px rgba(0, 85, 255, 0.42)',
+          'inset 0 1px 1px rgba(255,255,255,0.9), 0 0 8px rgba(0,85,255,0.35)',
       }}
     >
-      <span
-        className="absolute inset-x-[2.5px] top-[2px] h-[4.5px] rounded-full pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.22) 100%)',
-        }}
+      <img
+        src="/bosscoder-logo.png"
+        alt="Bosscoder"
+        className="w-full h-full object-contain p-[1.5px]"
+        draggable={false}
       />
     </motion.span>
   );

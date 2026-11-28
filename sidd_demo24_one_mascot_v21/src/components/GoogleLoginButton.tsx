@@ -386,7 +386,8 @@ export default function GoogleLoginButton() {
               </button>
 
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm overflow-hidden shrink-0">
+                {/* Bosscoder logo or user avatar */}
+                <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 flex items-center justify-center bg-white shadow-md">
                   {user?.picture ? (
                     <img
                       src={user.picture}
@@ -395,7 +396,11 @@ export default function GoogleLoginButton() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <GoogleLogo className="w-5 h-5" />
+                    <img
+                      src="/bosscoder-logo.png"
+                      alt="Bosscoder School of Technology"
+                      className="w-full h-full object-contain p-0.5"
+                    />
                   )}
                 </div>
                 <div>
@@ -403,7 +408,7 @@ export default function GoogleLoginButton() {
                     {user ? 'Google Account' : 'Sign in with Google'}
                   </h3>
                   <p className="text-xs text-[#9A9CA6]">
-                    B/Stack · Bosscoder School of Technology
+                    Bosscoder School of Technology
                   </p>
                 </div>
               </div>
