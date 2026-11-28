@@ -17,28 +17,9 @@ interface GoogleTokenResponse {
   error_description?: string;
 }
 
-interface GoogleCredentialResponse {
-  credential?: string;
-}
-
 interface GoogleIdentityApi {
   accounts: {
-    id: {
-      initialize: (config: {
-        client_id: string;
-        callback: (res: GoogleCredentialResponse) => void;
-        auto_select?: boolean;
-      }) => void;
-      renderButton: (
-        parent: HTMLElement,
-        options: {
-          theme?: 'outline' | 'filled_blue' | 'filled_black';
-          size?: 'large' | 'medium' | 'small';
-          shape?: 'pill' | 'rectangular' | 'circle' | 'square';
-          text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
-          width?: number;
-        }
-      ) => void;
+    id?: {
       disableAutoSelect: () => void;
     };
     oauth2: {
@@ -76,48 +57,6 @@ function sanitizeAvatarUrl(url?: string): string | undefined {
     return parsed.protocol === 'https:' ? parsed.toString() : undefined;
   } catch {
     return undefined;
-  }
-}
-
-interface GoogleJwtPayload {
-  sub?: unknown;
-  name?: unknown;
-  email?: unknown;
-  picture?: unknown;
-  email_verified?: unknown;
-  aud?: unknown;
-  iss?: unknown;
-  exp?: unknown;
-}
-
-function decodeAndValidateIdToken(token: string, expectedClientId: string): GoogleUser | null {
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3 || !parts[1]) return null;
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
-    const payload = JSON.parse(jsonPayload) as GoogleJwtPayload;
-
-    const validIssuers = new Set(['https://accounts.google.com', 'accounts.google.com']);
-    if (typeof payload.iss !== 'string' || !validIssuers.has(payload.iss)) return null;
-    if (payload.aud !== expectedClientId) return null;
-    if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) return null;
-    if (typeof payload.sub !== 'string' || typeof payload.email !== 'string') return null;
-
-    return {
-      sub: payload.sub,
-      name: typeof payload.name === 'string' && payload.name.trim() ? payload.name : payload.email,
-      email: payload.email,
-      picture: sanitizeAvatarUrl(typeof payload.picture === 'string' ? payload.picture : undefined),
-      email_verified: payload.email_verified === true,
-    };
-  } catch {
-    return null;
   }
 }
 
@@ -187,7 +126,6 @@ export default function GoogleLoginButton() {
   const [user, setUser] = useState<GoogleUser | null>(null);
 
   const accessTokenRef = useRef<string | null>(null);
-  const googleBtnHostRef = useRef<HTMLDivElement | null>(null);
 
   // Clear any legacy token data previously persisted in localStorage
   useEffect(() => {
@@ -212,50 +150,6 @@ export default function GoogleLoginButton() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modalOpen]);
-
-  // Initialize official Google Sign-In button inside modal when valid client ID is present
-  useEffect(() => {
-    if (!modalOpen || user || !GOOGLE_CLIENT_ID) return;
-    let cancelled = false;
-
-    loadGisScript()
-      .then((google) => {
-        if (cancelled) return;
-        google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: (res) => {
-            if (!res.credential) return;
-            const profile = decodeAndValidateIdToken(res.credential, GOOGLE_CLIENT_ID);
-            if (profile) {
-              updateSession(profile, null);
-              setError(null);
-              setModalOpen(false);
-            } else {
-              setError('Unable to verify Google sign-in token.');
-            }
-          },
-        });
-        if (googleBtnHostRef.current) {
-          googleBtnHostRef.current.replaceChildren();
-          google.accounts.id.renderButton(googleBtnHostRef.current, {
-            theme: 'filled_black',
-            size: 'large',
-            shape: 'pill',
-            text: 'continue_with',
-            width: 320,
-          });
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Google Sign-In unavailable.');
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [modalOpen, user, updateSession]);
 
   // Trigger real Google OAuth 2.0 popup directly via SpecularButton
   const handleGoogleOAuthPopup = async () => {
@@ -546,16 +440,6 @@ export default function GoogleLoginButton() {
                     )}
                     <span>{loading ? 'Connecting to Google…' : 'Continue with Google'}</span>
                   </SpecularButton>
-
-                  {/* Native Google Sign-In Fallback Widget when Client ID is configured */}
-                  {GOOGLE_CLIENT_ID && (
-                    <div className="pt-2 flex flex-col items-center gap-2">
-                      <span className="text-[11px] uppercase tracking-wider text-white/40">
-                        or use Google One-Click
-                      </span>
-                      <div ref={googleBtnHostRef} className="min-h-[40px] flex justify-center" />
-                    </div>
-                  )}
                 </div>
               )}
             </motion.div>
