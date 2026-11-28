@@ -13,7 +13,7 @@ import './TeamSection.css';
 
 const NAVY = '#14163F';
 const DISPLAY = "'Bricolage Grotesque','Archivo Black',-apple-system,sans-serif";
-const MONO = "'JetBrains Mono',monospace";
+const MONO = "'IBM Plex Mono','Fira Code',monospace";
 
 const SKINS = ['#F6D3B3', '#E8B98F', '#C68B5E', '#8D5A3B', '#FBE0C8'];
 const HAIRS = ['#2A1B3D', '#4A2C1A', '#171717', '#7A3B1E', '#C9A227'];
@@ -424,7 +424,7 @@ export default function TeamSection() {
                           padding: '6px 9px', display: 'flex', alignItems: 'center', justifyContent: 'center',
                         }}
                       >
-                        <p className="crew-clamp" style={{ margin: 0, textAlign: 'center', fontSize: 11, lineHeight: 1.3, color: NAVY, fontFamily: "'Inter',-apple-system,sans-serif" }}>
+                        <p className="crew-clamp" style={{ margin: 0, textAlign: 'center', fontSize: 11, lineHeight: 1.3, color: NAVY, fontFamily: "'DM Sans',-apple-system,sans-serif" }}>
                           {m.description}
                         </p>
                       </div>
@@ -451,12 +451,12 @@ export default function TeamSection() {
                           ))}
                         </div>
 
-                        <p style={{ margin: '12px 0 0', fontSize: 11, lineHeight: 1.35, color: '#E6EDF7', fontFamily: "'Inter',-apple-system,sans-serif" }}>
+                        <p style={{ margin: '12px 0 0', fontSize: 11, lineHeight: 1.35, color: '#E6EDF7', fontFamily: "'DM Sans',-apple-system,sans-serif" }}>
                           <strong style={{ color: '#67E8F9' }}>Builds: </strong>
                           {m.whatIBuild}
                         </p>
 
-                        <div style={{ margin: '10px 0 0', padding: '7px 9px', borderRadius: 8, background: '#fff', color: NAVY, fontSize: 10.5, lineHeight: 1.3, fontFamily: "'Inter',-apple-system,sans-serif" }}>
+                        <div style={{ margin: '10px 0 0', padding: '7px 9px', borderRadius: 8, background: '#fff', color: NAVY, fontSize: 10.5, lineHeight: 1.3, fontFamily: "'DM Sans',-apple-system,sans-serif" }}>
                           <strong>Fun fact: </strong>
                           {m.funFact}
                         </div>

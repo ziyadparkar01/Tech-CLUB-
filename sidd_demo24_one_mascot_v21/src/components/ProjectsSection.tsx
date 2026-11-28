@@ -10,6 +10,8 @@ interface ProjectsSectionProps {
 }
 
 const SERIF = { fontFamily: 'Georgia, "Times New Roman", serif' } as const;
+const BODY_SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', -apple-system, sans-serif" } as const;
+const LABEL_SANS = { fontFamily: "'Plus Jakarta Sans', 'Outfit', -apple-system, sans-serif" } as const;
 
 const LIST_SPRING = {
   type: 'spring' as const,
@@ -17,8 +19,6 @@ const LIST_SPRING = {
   damping: 28,
   mass: 0.82,
 };
-
-const FILTER_TABS = ['ALL', 'B/Algo', 'B/Uild', 'B/Hack', 'B/Dev'] as const;
 
 /** "RoboStack Rover X6" -> { first: "RoboStack", rest: "Rover X6" } */
 function splitTitle(title: string) {
@@ -93,13 +93,10 @@ function renderIllustration(type: Project['illustrationSvg']) {
 }
 
 export default function ProjectsSection(_props: ProjectsSectionProps) {
-  const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  const projects =
-    activeFilter === 'ALL' ? PROJECTS : PROJECTS.filter((x) => x.vertical === activeFilter);
-
+  const projects = PROJECTS;
   const activeIdx = Math.max(
     0,
     hoveredId ? projects.findIndex((p) => p.id === hoveredId) : 0
@@ -131,6 +128,7 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
       <section
         id="projects"
         aria-label="Projects Section"
+        style={BODY_SANS}
         className="relative w-full min-h-[calc(100svh-80px)] pt-24 sm:pt-28 pb-16 sm:pb-20 overflow-hidden"
       >
         {/* Reactive Ambient Backdrop */}
@@ -156,53 +154,22 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
         </AnimatePresence>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Header + Filter Pills */}
+          {/* Header */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={LIST_SPRING}
-            className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-7 border-b border-white/[0.1]"
+            className="pb-7 border-b border-white/[0.1]"
           >
-            <div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#9A9CA6]">
-                Student Builds ({String(projects.length).padStart(2, '0')})
-              </span>
-              <h2 className="mt-1.5 font-display font-black text-3xl sm:text-5xl text-[#F4EEFF] tracking-tight leading-none">
-                Things we <span className="italic font-normal" style={SERIF}>built</span>.
-              </h2>
-            </div>
-
-            {/* Vertical Filter Tabs with sliding active pill */}
-            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter projects by vertical">
-              {FILTER_TABS.map((tab) => {
-                const isActive = activeFilter === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => {
-                      setActiveFilter(tab);
-                      setHoveredId(null);
-                    }}
-                    className={`relative px-3.5 py-1.5 rounded-full text-[11.5px] font-mono transition-colors duration-150 cursor-pointer ${
-                      isActive ? 'text-[#0B0A16] font-bold' : 'text-[#A7A3C7] hover:text-white'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="projects-filter-pill"
-                        transition={LIST_SPRING}
-                        className="absolute inset-0 rounded-full bg-[#67E8F9] shadow-[0_0_18px_rgba(103,232,249,0.4)]"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="relative z-10">{tab}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <span
+              style={LABEL_SANS}
+              className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A9CA6]"
+            >
+              Student Builds · {String(projects.length).padStart(2, '0')} Shipped
+            </span>
+            <h2 className="mt-2 font-display font-black text-3xl sm:text-5xl text-[#F4EEFF] tracking-tight leading-none">
+              Things we <span className="italic font-normal" style={SERIF}>built</span>.
+            </h2>
           </motion.div>
 
           {/* List + Live Preview Split */}
@@ -212,103 +179,98 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
               className="lg:col-span-7 divide-y divide-white/[0.08]"
               onMouseLeave={() => setHoveredId(null)}
             >
-              <AnimatePresence mode="popLayout" initial={false}>
-                {projects.map((proj, i) => {
-                  const { first, rest } = splitTitle(proj.title);
-                  const isFocused = featuredProject?.id === proj.id;
-                  const anyHovered = hoveredId !== null;
-                  const dimmed = anyHovered && !isFocused;
+              {projects.map((proj, i) => {
+                const { first, rest } = splitTitle(proj.title);
+                const isFocused = featuredProject?.id === proj.id;
+                const anyHovered = hoveredId !== null;
+                const dimmed = anyHovered && !isFocused;
 
-                  return (
-                    <motion.button
-                      key={proj.id}
-                      layout
-                      type="button"
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: dimmed ? 0.52 : 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                      transition={{
-                        layout: LIST_SPRING,
-                        opacity: { duration: 0.2 },
-                        y: { delay: i * 0.04, ...LIST_SPRING },
-                      }}
-                      whileTap={{ scale: 0.99 }}
-                      onMouseEnter={() => setHoveredId(proj.id)}
-                      onFocus={() => setHoveredId(proj.id)}
-                      onClick={() => setSelectedProject(proj)}
-                      aria-label={`Open ${proj.title}`}
-                      className="group relative w-full text-left py-4 sm:py-5 px-3 sm:px-4 rounded-2xl transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#67E8F9]"
-                    >
-                      {/* Gliding Row Highlight */}
-                      {isFocused && (
-                        <motion.span
-                          layoutId="projects-list-highlight"
-                          transition={LIST_SPRING}
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-2xl border border-white/[0.12] bg-white/[0.045]"
-                          style={{
-                            boxShadow: `inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 32px -12px rgb(${hexToRgb(proj.verticalColor)} / 0.28)`,
-                          }}
-                        />
-                      )}
+                return (
+                  <motion.button
+                    key={proj.id}
+                    type="button"
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: dimmed ? 0.52 : 1, y: 0 }}
+                    transition={{
+                      opacity: { duration: 0.2 },
+                      y: { delay: i * 0.045, ...LIST_SPRING },
+                    }}
+                    whileTap={{ scale: 0.99 }}
+                    onMouseEnter={() => setHoveredId(proj.id)}
+                    onFocus={() => setHoveredId(proj.id)}
+                    onClick={() => setSelectedProject(proj)}
+                    aria-label={`Open ${proj.title}`}
+                    className="group relative w-full text-left py-4 sm:py-5 px-3 sm:px-4 rounded-2xl transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#67E8F9]"
+                  >
+                    {/* Gliding Row Highlight */}
+                    {isFocused && (
+                      <motion.span
+                        layoutId="projects-list-highlight"
+                        transition={LIST_SPRING}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-2xl border border-white/[0.12] bg-white/[0.045]"
+                        style={{
+                          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 32px -12px rgb(${hexToRgb(proj.verticalColor)} / 0.28)`,
+                        }}
+                      />
+                    )}
 
-                      <div className="relative z-10 flex items-center justify-between gap-4">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
-                            <span className="font-mono text-[11px] tabular-nums text-[#9A9CA6]">
-                              {String(i + 1).padStart(2, '0')}
-                            </span>
-                            <span
-                              className="px-2 py-0.5 rounded font-mono text-[10px] font-semibold uppercase tracking-[0.16em]"
-                              style={{
-                                color: proj.verticalColor,
-                                backgroundColor: `rgb(${hexToRgb(proj.verticalColor)} / 0.14)`,
-                              }}
-                            >
-                              {proj.vertical}
-                            </span>
-                            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#A7A3C7]/80">
-                              {proj.badge}
-                            </span>
-                          </div>
-
-                          <motion.div
-                            animate={{ x: isFocused ? 6 : 0 }}
-                            transition={LIST_SPRING}
-                            className="text-[#F4EEFF] text-2xl sm:text-3xl lg:text-[34px] leading-[1.08] tracking-tight"
+                    <div className="relative z-10 flex items-center justify-between gap-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5 mb-1.5" style={LABEL_SANS}>
+                          <span className="text-[11.5px] font-semibold tabular-nums text-[#9A9CA6]">
+                            {String(i + 1).padStart(2, '0')}
+                          </span>
+                          <span
+                            className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold tracking-wide"
+                            style={{
+                              color: proj.verticalColor,
+                              backgroundColor: `rgb(${hexToRgb(proj.verticalColor)} / 0.14)`,
+                            }}
                           >
-                            <span className="italic" style={SERIF}>
-                              {first}
-                            </span>{' '}
-                            <span className="font-display font-semibold uppercase">{rest}</span>
-                          </motion.div>
-
-                          <p className="mt-1.5 text-xs sm:text-sm text-[#A7A3C7] line-clamp-1 max-w-xl">
-                            {proj.summary}
-                          </p>
+                            {proj.vertical}
+                          </span>
+                          <span className="text-[11.5px] font-medium text-[#A7A3C7]/85">
+                            {proj.badge}
+                          </span>
                         </div>
 
-                        <motion.span
-                          animate={{
-                            x: isFocused ? 2 : 0,
-                            y: isFocused ? -2 : 0,
-                            scale: isFocused ? 1.08 : 1,
-                          }}
+                        <motion.div
+                          animate={{ x: isFocused ? 6 : 0 }}
                           transition={LIST_SPRING}
-                          className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 transition-colors duration-150 ${
-                            isFocused
-                              ? 'border-white/30 bg-white text-[#0B0A16]'
-                              : 'border-white/10 bg-white/[0.03] text-[#A7A3C7]'
-                          }`}
-                          aria-hidden="true"
+                          className="text-[#F4EEFF] text-2xl sm:text-3xl lg:text-[34px] leading-[1.08] tracking-tight"
                         >
-                          <ArrowUpRight className="w-4 h-4" />
-                        </motion.span>
+                          <span className="italic" style={SERIF}>
+                            {first}
+                          </span>{' '}
+                          <span className="font-display font-semibold uppercase">{rest}</span>
+                        </motion.div>
+
+                        <p className="mt-1.5 text-xs sm:text-sm text-[#A7A3C7] line-clamp-1 max-w-xl font-normal">
+                          {proj.summary}
+                        </p>
                       </div>
-                    </motion.button>
-                  );
-                })}
-              </AnimatePresence>
+
+                      <motion.span
+                        animate={{
+                          x: isFocused ? 2 : 0,
+                          y: isFocused ? -2 : 0,
+                          scale: isFocused ? 1.08 : 1,
+                        }}
+                        transition={LIST_SPRING}
+                        className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 transition-colors duration-150 ${
+                          isFocused
+                            ? 'border-white/30 bg-white text-[#0B0A16]'
+                            : 'border-white/10 bg-white/[0.03] text-[#A7A3C7]'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <ArrowUpRight className="w-4 h-4" />
+                      </motion.span>
+                    </div>
+                  </motion.button>
+                );
+              })}
             </div>
 
             {/* Desktop Live Preview Card (follows hovered/focused list row) */}
@@ -336,29 +298,35 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
                       >
                         {renderIllustration(featuredProject.illustrationSvg)}
                       </motion.div>
-                      <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-md font-mono text-[10px] font-bold glass-chip text-white">
+                      <span
+                        style={LABEL_SANS}
+                        className="absolute bottom-3 right-3 px-2.5 py-1 rounded-md text-[11px] font-semibold glass-chip text-white"
+                      >
                         {featuredProject.metricHighlight}
                       </span>
                     </div>
 
-                    <div className="mt-4">
-                      <p className="text-sm leading-relaxed text-[#E6EDF7]/90">
+                    <div className="mt-4" style={BODY_SANS}>
+                      <p className="text-[14.5px] leading-relaxed text-[#E6EDF7]/90 font-normal">
                         {featuredProject.descriptionLines[0]}
                       </p>
 
-                      <div className="mt-4 flex flex-wrap gap-1.5">
+                      <div className="mt-4 flex flex-wrap gap-1.5" style={LABEL_SANS}>
                         {featuredProject.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="px-2.5 py-1 rounded-md font-mono text-[10.5px] glass-chip text-[#E6EDF7]/85"
+                            className="px-2.5 py-1 rounded-md text-[11.5px] font-medium glass-chip text-[#E6EDF7]/85"
                           >
                             {tag}
                           </span>
                         ))}
                       </div>
 
-                      <div className="mt-4 pt-3.5 border-t border-white/[0.08] flex items-center justify-between text-xs font-mono text-[#A7A3C7]">
-                        <span>By {featuredProject.builtBy.join(' · ')}</span>
+                      <div
+                        style={LABEL_SANS}
+                        className="mt-4 pt-3.5 border-t border-white/[0.08] flex items-center justify-between text-xs text-[#A7A3C7]"
+                      >
+                        <span className="font-medium">By {featuredProject.builtBy.join(' · ')}</span>
                         <span className="inline-flex items-center gap-1 text-[#67E8F9] font-semibold group-hover:translate-x-0.5 transition-transform">
                           Inspect <ArrowUpRight className="w-3.5 h-3.5" />
                         </span>
@@ -389,6 +357,7 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 12, scale: 0.96 }}
                 transition={LIST_SPRING}
+                style={BODY_SANS}
                 className="relative max-w-2xl w-full rounded-2xl glass glass-flat glow-violet p-6 sm:p-8 text-[#E6EDF7] max-h-[90vh] overflow-y-auto"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -400,14 +369,14 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
                   <X className="w-5 h-5" />
                 </button>
 
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex items-center gap-2 mb-2" style={LABEL_SANS}>
                   <span
-                    className="px-3 py-1 rounded text-xs font-mono font-bold uppercase text-white"
+                    className="px-3 py-1 rounded text-xs font-bold uppercase text-white"
                     style={{ backgroundColor: selectedProject.verticalColor }}
                   >
                     {selectedProject.vertical}
                   </span>
-                  <span className="font-mono text-xs text-[#A7A3C7]">
+                  <span className="text-xs font-medium text-[#A7A3C7]">
                     {selectedProject.badge}
                   </span>
                 </div>
@@ -424,7 +393,10 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
 
                 <div className="space-y-4">
                   <div>
-                    <h4 className="font-mono text-xs font-bold uppercase text-[#67E8F9] tracking-wider mb-2">
+                    <h4
+                      style={LABEL_SANS}
+                      className="text-xs font-bold uppercase text-[#67E8F9] tracking-wider mb-2"
+                    >
                       What we learned along the way:
                     </h4>
                     <ul className="space-y-1.5 text-xs sm:text-sm text-[#A7A3C7]">
@@ -438,27 +410,30 @@ export default function ProjectsSection(_props: ProjectsSectionProps) {
                   </div>
 
                   <div>
-                    <h4 className="font-mono text-xs font-bold uppercase text-white tracking-wider mb-1">
+                    <h4
+                      style={LABEL_SANS}
+                      className="text-xs font-bold uppercase text-white tracking-wider mb-1"
+                    >
                       Built by the squad:
                     </h4>
-                    <p className="font-mono text-xs text-[#A7A3C7]">
+                    <p className="text-xs sm:text-sm font-medium text-[#A7A3C7]">
                       {selectedProject.builtBy.join(' · ')}
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-white/10 flex items-center justify-between">
+                  <div className="pt-4 border-t border-white/10 flex items-center justify-between" style={LABEL_SANS}>
                     <a
                       href={selectedProject.githubUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-[#E6EDF7] font-mono text-xs font-bold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-[#E6EDF7] text-xs font-bold transition-colors cursor-pointer"
                     >
                       <Github className="w-4 h-4" />
                       <span>Inspect GitHub Repo</span>
                     </a>
                     <button
                       onClick={() => setSelectedProject(null)}
-                      className="font-mono text-xs text-[#A7A3C7] hover:text-white cursor-pointer"
+                      className="text-xs font-medium text-[#A7A3C7] hover:text-white cursor-pointer"
                     >
                       Close
                     </button>
