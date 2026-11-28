@@ -32,21 +32,35 @@ const SECTION_LABELS: Record<string, string> = {
 
 const NOTCH_FILL = '#000000';
 const NOTCH_RIM = 'rgba(255, 255, 255, 0.14)';
-const NOTCH_RIM_OPEN = 'rgba(59, 130, 246, 0.42)';
+const NOTCH_RIM_OPEN = 'rgba(59, 130, 246, 0.44)';
 
-// True iPhone Dynamic Island spring: liquid, snappy, zero harsh bounce
-const ISLAND_SPRING = {
+// Authentic Apple Dynamic Island springs: gentle organic bloom on open, crisp settle on close
+const OPEN_SPRING = {
   type: 'spring' as const,
-  stiffness: 290,
-  damping: 26,
-  mass: 0.82,
+  stiffness: 330,
+  damping: 24,
+  mass: 0.85,
+};
+
+const CLOSE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 400,
+  damping: 32,
+  mass: 0.8,
 };
 
 const WINDOW_SPRING = {
   type: 'spring' as const,
-  stiffness: 380,
+  stiffness: 440,
   damping: 30,
-  mass: 0.7,
+  mass: 0.68,
+};
+
+const SQUISH_SPRING = {
+  type: 'spring' as const,
+  stiffness: 500,
+  damping: 26,
+  mass: 0.65,
 };
 
 interface IslandDimensions {
@@ -63,7 +77,7 @@ function getResponsiveDimensions(viewportWidth: number): IslandDimensions {
 
   if (viewportWidth < 400) {
     return {
-      collapsedWidth: Math.min(164, maxSafeBody),
+      collapsedWidth: Math.min(168, maxSafeBody),
       expandedWidth: maxSafeBody,
       collapsedHeight: 36,
       expandedHeight: 42,
@@ -73,7 +87,7 @@ function getResponsiveDimensions(viewportWidth: number): IslandDimensions {
 
   if (viewportWidth < 640) {
     return {
-      collapsedWidth: 176,
+      collapsedWidth: 180,
       expandedWidth: Math.min(390, maxSafeBody),
       collapsedHeight: 38,
       expandedHeight: 44,
@@ -83,7 +97,7 @@ function getResponsiveDimensions(viewportWidth: number): IslandDimensions {
 
   if (viewportWidth < 1024) {
     return {
-      collapsedWidth: 184,
+      collapsedWidth: 188,
       expandedWidth: Math.min(468, maxSafeBody),
       collapsedHeight: 38,
       expandedHeight: 44,
@@ -92,8 +106,8 @@ function getResponsiveDimensions(viewportWidth: number): IslandDimensions {
   }
 
   return {
-    collapsedWidth: 188,
-    expandedWidth: Math.min(484, maxSafeBody),
+    collapsedWidth: 192,
+    expandedWidth: Math.min(488, maxSafeBody),
     collapsedHeight: 38,
     expandedHeight: 46,
     isCompactViewport: false,
@@ -127,15 +141,15 @@ function NotchEar({
         }
         fill={NOTCH_FILL}
       />
-      <path
+      <motion.path
         d={
           isLeft
             ? 'M0 0.5 A15.5 15.5 0 0 1 15.5 16'
             : 'M0.5 16 A15.5 15.5 0 0 1 16 0.5'
         }
-        stroke={strokeColor}
+        animate={{ stroke: strokeColor }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         strokeWidth="1"
-        className="transition-[stroke] duration-300 ease-out"
       />
     </svg>
   );
@@ -154,7 +168,7 @@ function IslandBrandIcon({
       aria-hidden="true"
       animate={{ scale: isOpen ? 1.06 : 1 }}
       whileHover={{ scale: 1.12 }}
-      whileTap={{ scale: 0.92 }}
+      whileTap={{ scale: 0.9 }}
       transition={WINDOW_SPRING}
       className={`relative rounded-[6px] shrink-0 overflow-hidden block ${
         compact ? 'w-[20px] h-[20px]' : 'w-[23px] h-[23px]'
@@ -204,6 +218,12 @@ export default function DynamicIslandNav({
   const scrollTrackRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const prevSectionRef = useRef(activeSection);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startScrollLeft: number;
+    moved: boolean;
+  }>({ active: false, startX: 0, startScrollLeft: 0, moved: false });
 
   const isOpen = booted && (hovered || tappedOpen);
   const activeLabel = SECTION_LABELS[activeSection] ?? 'Home';
@@ -247,17 +267,17 @@ export default function DynamicIslandNav({
     }
     const timer = window.setTimeout(() => {
       setBooted(true);
-    }, 100);
+    }, 90);
     return () => window.clearTimeout(timer);
   }, [ready]);
 
-  // Subtle iPhone live-activity pulse when active section changes while collapsed
+  // Authentic Apple Live Activity pulse when active section changes while collapsed
   useEffect(() => {
     if (prevSectionRef.current !== activeSection) {
       prevSectionRef.current = activeSection;
       if (!isOpen) {
         setNudging(true);
-        const timer = window.setTimeout(() => setNudging(false), 220);
+        const timer = window.setTimeout(() => setNudging(false), 240);
         return () => window.clearTimeout(timer);
       }
     }
@@ -301,7 +321,7 @@ export default function DynamicIslandNav({
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
   }, []);
 
-  // Sync horizontal scroll bounds & ensure active pill is visible after open spring settles
+  // Sync horizontal scroll bounds & gently reveal active pill after open spring settles
   useEffect(() => {
     if (!isOpen) return;
     const raf = requestAnimationFrame(syncScrollBounds);
@@ -318,7 +338,7 @@ export default function DynamicIslandNav({
         }
         syncScrollBounds();
       }
-    }, 260);
+    }, 280);
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
@@ -342,7 +362,7 @@ export default function DynamicIslandNav({
       setHovered(false);
       setTappedOpen(false);
       hoverTimeoutRef.current = null;
-    }, 180);
+    }, 200);
   }, [canHover]);
 
   const handleWheelScroll = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
@@ -353,6 +373,38 @@ export default function DynamicIslandNav({
     }
   }, []);
 
+  // Smooth click-and-drag horizontal scroll on desktop mice (touch devices use native swipe)
+  const handleTrackPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== 'mouse' || !scrollTrackRef.current) return;
+      dragStateRef.current = {
+        active: true,
+        startX: e.clientX,
+        startScrollLeft: scrollTrackRef.current.scrollLeft,
+        moved: false,
+      };
+    },
+    []
+  );
+
+  const handleTrackPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    const el = scrollTrackRef.current;
+    if (!st.active || !el) return;
+    const dx = e.clientX - st.startX;
+    if (Math.abs(dx) > 5) st.moved = true;
+    if (st.moved) {
+      el.scrollLeft = st.startScrollLeft - dx;
+    }
+  }, []);
+
+  const handleTrackPointerEnd = useCallback(() => {
+    dragStateRef.current.active = false;
+    window.setTimeout(() => {
+      dragStateRef.current.moved = false;
+    }, 0);
+  }, []);
+
   const nudgeScroll = useCallback((dir: -1 | 1) => {
     const el = scrollTrackRef.current;
     if (!el) return;
@@ -361,6 +413,7 @@ export default function DynamicIslandNav({
 
   const handleNavigate = useCallback(
     (id: string) => {
+      if (dragStateRef.current.moved) return;
       if (hoverTimeoutRef.current) {
         window.clearTimeout(hoverTimeoutRef.current);
         hoverTimeoutRef.current = null;
@@ -375,9 +428,9 @@ export default function DynamicIslandNav({
 
   const targetWidth = !booted ? 116 : isOpen ? dims.expandedWidth : dims.collapsedWidth;
   const targetHeight = !booted ? 34 : isOpen ? dims.expandedHeight : dims.collapsedHeight;
-  const bottomRadius = !booted ? 15 : isOpen ? (dims.isCompactViewport ? 20 : 22) : 16;
-  const notchScale = !booted ? 1 : isOpen ? 1.012 : nudging ? 1.03 : 1;
+  const bottomRadius = !booted ? 15 : isOpen ? (dims.isCompactViewport ? 20 : 23) : 17;
   const rimStroke = isOpen ? NOTCH_RIM_OPEN : NOTCH_RIM;
+  const activeTransition = isOpen ? OPEN_SPRING : CLOSE_SPRING;
 
   const maskGradient =
     canScrollLeft && canScrollRight
@@ -396,7 +449,7 @@ export default function DynamicIslandNav({
         className="fixed top-0 inset-x-0 z-40 h-[1px] bg-gradient-to-r from-transparent via-white/[0.12] to-transparent pointer-events-none"
       />
 
-      {/* Flush Top-Center iPhone Dynamic Island */}
+      {/* Flush Top-Center Apple Dynamic Island */}
       <div
         className="bstack-landing fixed top-0 inset-x-0 z-50 flex justify-center px-2 sm:px-4 pointer-events-none"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
@@ -406,18 +459,23 @@ export default function DynamicIslandNav({
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           initial={false}
-          animate={{ scale: notchScale }}
-          transition={WINDOW_SPRING}
+          animate={{
+            scaleX: !booted ? 1 : nudging ? 1.045 : 1,
+            scaleY: !booted ? 1 : nudging ? 1.03 : 1,
+          }}
+          whileTap={{ scaleX: 0.985, scaleY: 0.96 }}
+          transition={SQUISH_SPRING}
           style={{
             transformOrigin: 'top center',
             willChange: 'transform',
+            backfaceVisibility: 'hidden',
           }}
           className="pointer-events-auto flex items-start max-w-full"
         >
           {/* Left Concave Top Fillet */}
           <NotchEar side="left" strokeColor={rimStroke} />
 
-          {/* Pure Black Dynamic Island Body — responsive numeric spring */}
+          {/* Pure Black Apple Notch Body */}
           <motion.nav
             aria-label="Primary Navigation"
             initial={false}
@@ -427,17 +485,18 @@ export default function DynamicIslandNav({
               borderBottomLeftRadius: bottomRadius,
               borderBottomRightRadius: bottomRadius,
             }}
-            transition={ISLAND_SPRING}
+            transition={activeTransition}
             style={{
               backgroundColor: NOTCH_FILL,
               borderTopLeftRadius: 0,
               borderTopRightRadius: 0,
               borderColor: rimStroke,
+              transform: 'translateZ(0)',
               willChange: 'width, height',
             }}
             className={`relative overflow-hidden border-x border-b text-white transition-[border-color,box-shadow] duration-300 ease-out ${
               isOpen
-                ? 'shadow-[0_18px_46px_-8px_rgba(0,0,0,0.96),0_6px_22px_-8px_rgba(0,85,255,0.3)]'
+                ? 'shadow-[0_20px_48px_-8px_rgba(0,0,0,0.96),0_6px_24px_-8px_rgba(0,85,255,0.32)]'
                 : 'shadow-[0_14px_34px_-10px_rgba(0,0,0,0.95)]'
             }`}
           >
@@ -465,7 +524,7 @@ export default function DynamicIslandNav({
                   <IslandBrandIcon isOpen={isOpen} compact={dims.isCompactViewport} />
                 </button>
 
-                {/* Overlapping smooth cross-morph slot */}
+                {/* Overlapping Apple-smooth cross-morph slot */}
                 <div className="relative flex-1 min-w-0 h-full flex items-center">
                   <AnimatePresence initial={false}>
                     {!isOpen ? (
@@ -474,9 +533,9 @@ export default function DynamicIslandNav({
                         type="button"
                         onClick={() => setTappedOpen(true)}
                         aria-expanded={false}
-                        initial={{ opacity: 0, x: -6 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -8 }}
+                        initial={{ opacity: 0, x: -6, scale: 0.96 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -8, scale: 0.95 }}
                         transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                         className="absolute inset-0 flex items-center gap-2 cursor-pointer focus-visible:outline-none"
                       >
@@ -488,14 +547,18 @@ export default function DynamicIslandNav({
                           B/Stack
                         </span>
                         <span aria-hidden="true" className="w-[1px] h-3 bg-white/[0.16] shrink-0" />
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rounded-full bg-[#3B82F6] shadow-[0_0_6px_#3B82F6] shrink-0 animate-pulse"
+                        />
                         <div className="relative h-4 overflow-hidden flex items-center flex-1 min-w-0">
                           <AnimatePresence mode="wait" initial={false}>
                             <motion.span
                               key={activeSection}
-                              initial={{ opacity: 0, y: 6 }}
+                              initial={{ opacity: 0, y: 8 }}
                               animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -6 }}
-                              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                              exit={{ opacity: 0, y: -8 }}
+                              transition={WINDOW_SPRING}
                               className={`font-medium text-[#9A9CA6] whitespace-nowrap leading-none truncate ${
                                 dims.isCompactViewport ? 'text-[11.5px]' : 'text-[12px]'
                               }`}
@@ -508,22 +571,10 @@ export default function DynamicIslandNav({
                     ) : (
                       <motion.div
                         key="island-scroll-expanded"
-                        initial={{
-                          opacity: 0,
-                          x: -12,
-                          clipPath: 'inset(0 100% 0 0 round 999px)',
-                        }}
-                        animate={{
-                          opacity: 1,
-                          x: 0,
-                          clipPath: 'inset(0 0% 0 0 round 999px)',
-                        }}
-                        exit={{
-                          opacity: 0,
-                          x: -8,
-                          clipPath: 'inset(0 100% 0 0 round 999px)',
-                        }}
-                        transition={ISLAND_SPRING}
+                        initial={{ opacity: 0, x: -12, scale: 0.96 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -10, scale: 0.96 }}
+                        transition={OPEN_SPRING}
                         className="absolute inset-0 flex items-center gap-0.5"
                       >
                         {/* Left Scroll Nudge */}
@@ -546,12 +597,17 @@ export default function DynamicIslandNav({
                           ref={scrollTrackRef}
                           onScroll={syncScrollBounds}
                           onWheel={handleWheelScroll}
+                          onPointerDown={handleTrackPointerDown}
+                          onPointerMove={handleTrackPointerMove}
+                          onPointerUp={handleTrackPointerEnd}
+                          onPointerCancel={handleTrackPointerEnd}
                           onMouseLeave={() => setHoveredItemId(null)}
                           style={{
                             maskImage: maskGradient,
                             WebkitMaskImage: maskGradient,
+                            WebkitOverflowScrolling: 'touch',
                           }}
-                          className={`flex-1 min-w-0 flex items-center overflow-x-auto no-scrollbar scroll-smooth touch-pan-x py-1 ${
+                          className={`flex-1 min-w-0 flex items-center overflow-x-auto no-scrollbar scroll-smooth touch-pan-x overscroll-x-contain py-1 select-none ${
                             dims.isCompactViewport ? 'gap-1' : 'gap-1.5 justify-between'
                           }`}
                         >
@@ -563,14 +619,14 @@ export default function DynamicIslandNav({
                                 key={item.id}
                                 type="button"
                                 data-active={isActive}
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
+                                initial={{ opacity: 0, x: -10, scale: 0.94 }}
+                                animate={{ opacity: 1, x: 0, scale: 1 }}
                                 transition={{
-                                  delay: 0.03 + idx * 0.025,
-                                  duration: 0.22,
-                                  ease: [0.22, 1, 0.36, 1],
+                                  delay: 0.02 + idx * 0.022,
+                                  ...OPEN_SPRING,
                                 }}
-                                whileTap={{ scale: 0.94 }}
+                                whileHover={canHover ? { scale: 1.03 } : undefined}
+                                whileTap={{ scale: 0.93 }}
                                 onMouseEnter={() => {
                                   if (canHover) setHoveredItemId(item.id);
                                 }}
@@ -590,7 +646,7 @@ export default function DynamicIslandNav({
                                   <motion.span
                                     layoutId="iphone-island-sliding-window"
                                     transition={WINDOW_SPRING}
-                                    className="absolute inset-0 rounded-full bg-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(0,85,255,0.22)]"
+                                    className="absolute inset-0 rounded-full bg-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_10px_rgba(0,85,255,0.24)]"
                                     aria-hidden="true"
                                   />
                                 )}
