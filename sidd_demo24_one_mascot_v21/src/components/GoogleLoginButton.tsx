@@ -1,14 +1,123 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { LogOut, X } from 'lucide-react';
+import { CheckCircle2, Loader2, LogOut, ShieldCheck, X } from 'lucide-react';
 import { SpecularButton } from './ui/SpecularButton';
 
-interface MemberUser {
+interface GoogleUser {
+  sub: string;
   name: string;
   email: string;
+  picture?: string;
+  email_verified?: boolean;
+  accessToken?: string;
 }
 
-const STORAGE_KEY = 'bstack_google_member';
+interface GoogleTokenResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+}
+
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+interface GoogleIdentityApi {
+  accounts: {
+    id: {
+      initialize: (config: {
+        client_id: string;
+        callback: (res: GoogleCredentialResponse) => void;
+        auto_select?: boolean;
+      }) => void;
+      renderButton: (
+        parent: HTMLElement,
+        options: {
+          theme?: 'outline' | 'filled_blue' | 'filled_black';
+          size?: 'large' | 'medium' | 'small';
+          shape?: 'pill' | 'rectangular' | 'circle' | 'square';
+          text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+          width?: number;
+        }
+      ) => void;
+      disableAutoSelect: () => void;
+    };
+    oauth2: {
+      initTokenClient: (config: {
+        client_id: string;
+        scope: string;
+        prompt?: '' | 'none' | 'consent' | 'select_account';
+        callback: (res: GoogleTokenResponse) => void;
+        error_callback?: (err: { type: string; message?: string }) => void;
+      }) => {
+        requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+      };
+      revoke: (token: string, done?: () => void) => void;
+    };
+  };
+}
+
+declare global {
+  interface Window {
+    google?: GoogleIdentityApi;
+  }
+}
+
+const STORAGE_KEY = 'bstack_google_auth_user';
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
+
+function decodeJwtPayload(token: string): GoogleUser | null {
+  try {
+    const base64Url = token.split('.')[1];
+    if (!base64Url) return null;
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload) as GoogleUser;
+  } catch {
+    return null;
+  }
+}
+
+function loadGisScript(): Promise<GoogleIdentityApi> {
+  if (window.google?.accounts) {
+    return Promise.resolve(window.google);
+  }
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src*="accounts.google.com/gsi/client"]'
+    );
+    if (existing) {
+      const check = window.setInterval(() => {
+        if (window.google?.accounts) {
+          window.clearInterval(check);
+          resolve(window.google);
+        }
+      }, 50);
+      window.setTimeout(() => {
+        window.clearInterval(check);
+        if (window.google?.accounts) resolve(window.google);
+        else reject(new Error('Google Identity Services failed to load.'));
+      }, 6000);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.google?.accounts) resolve(window.google);
+      else reject(new Error('Google Identity Services unavailable after load.'));
+    };
+    script.onerror = () => reject(new Error('Failed to load Google Sign-In script.'));
+    document.head.appendChild(script);
+  });
+}
 
 function GoogleLogo({ className = 'w-4 h-4 shrink-0' }: { className?: string }) {
   return (
@@ -35,17 +144,33 @@ function GoogleLogo({ className = 'w-4 h-4 shrink-0' }: { className?: string }) 
 
 export default function GoogleLoginButton() {
   const [modalOpen, setModalOpen] = useState(false);
-  const [user, setUser] = useState<MemberUser | null>(() => {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [user, setUser] = useState<GoogleUser | null>(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as MemberUser) : null;
+      return saved ? (JSON.parse(saved) as GoogleUser) : null;
     } catch {
       return null;
     }
   });
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
 
+  const googleBtnHostRef = useRef<HTMLDivElement | null>(null);
+
+  const persistUser = useCallback((nextUser: GoogleUser | null) => {
+    setUser(nextUser);
+    try {
+      if (nextUser) {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
+      } else {
+        window.localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, []);
+
+  // Close modal on Escape
   useEffect(() => {
     if (!modalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -55,28 +180,116 @@ export default function GoogleLoginButton() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modalOpen]);
 
-  const handleSignIn = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanEmail = email.trim();
-    if (!cleanEmail) return;
-    const cleanName = name.trim() || cleanEmail.split('@')[0];
-    const nextUser = { name: cleanName, email: cleanEmail };
-    setUser(nextUser);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
-    } catch {
-      // ignore storage errors
+  // Initialize official Google Sign-In button inside modal when client ID is present
+  useEffect(() => {
+    if (!modalOpen || user || !GOOGLE_CLIENT_ID) return;
+    let cancelled = false;
+
+    loadGisScript()
+      .then((google) => {
+        if (cancelled) return;
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (res) => {
+            if (!res.credential) return;
+            const profile = decodeJwtPayload(res.credential);
+            if (profile) {
+              persistUser(profile);
+              setError(null);
+              setModalOpen(false);
+            } else {
+              setError('Unable to decode Google sign-in token.');
+            }
+          },
+        });
+        if (googleBtnHostRef.current) {
+          googleBtnHostRef.current.innerHTML = '';
+          google.accounts.id.renderButton(googleBtnHostRef.current, {
+            theme: 'filled_black',
+            size: 'large',
+            shape: 'pill',
+            text: 'continue_with',
+            width: 320,
+          });
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Google Sign-In unavailable.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [modalOpen, user, persistUser]);
+
+  // Trigger real Google OAuth 2.0 popup directly via SpecularButton
+  const handleGoogleOAuthPopup = async () => {
+    setError(null);
+    if (!GOOGLE_CLIENT_ID) {
+      setError(
+        'VITE_GOOGLE_CLIENT_ID is not configured yet. Add your Google OAuth Client ID to enable sign-in.'
+      );
+      return;
     }
-    setModalOpen(false);
+
+    setLoading(true);
+    try {
+      const google = await loadGisScript();
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'openid email profile',
+        prompt: 'select_account',
+        callback: async (tokenRes) => {
+          if (tokenRes.error || !tokenRes.access_token) {
+            setLoading(false);
+            setError(tokenRes.error_description || tokenRes.error || 'Google sign-in was cancelled.');
+            return;
+          }
+
+          try {
+            const resp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+              headers: {
+                Authorization: `Bearer ${tokenRes.access_token}`,
+              },
+            });
+            if (!resp.ok) throw new Error('Failed to fetch Google user profile.');
+            const profile = (await resp.json()) as GoogleUser;
+            persistUser({ ...profile, accessToken: tokenRes.access_token });
+            setError(null);
+            setModalOpen(false);
+          } catch (fetchErr) {
+            setError(
+              fetchErr instanceof Error ? fetchErr.message : 'Failed to verify Google account.'
+            );
+          } finally {
+            setLoading(false);
+          }
+        },
+        error_callback: (err) => {
+          setLoading(false);
+          if (err.type !== 'popup_closed') {
+            setError(err.message || 'Google authentication popup failed.');
+          }
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    } catch (err) {
+      setLoading(false);
+      setError(err instanceof Error ? err.message : 'Failed to initialize Google OAuth.');
+    }
   };
 
   const handleSignOut = () => {
-    setUser(null);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore storage errors
+    const token = user?.accessToken;
+    if (token && window.google?.accounts?.oauth2) {
+      window.google.accounts.oauth2.revoke(token);
     }
+    window.google?.accounts?.id?.disableAutoSelect();
+    persistUser(null);
+    setError(null);
   };
 
   return (
@@ -97,9 +310,18 @@ export default function GoogleLoginButton() {
             baseColor="#525252"
             onClick={() => setModalOpen(true)}
             aria-label={`Signed in as ${user.name}`}
-            className="!px-3 sm:!px-4 !py-2 text-xs sm:text-[13px] font-medium"
+            className="!px-2.5 sm:!px-3.5 !py-1.5 text-xs sm:text-[13px] font-medium"
           >
-            <GoogleLogo className="w-3.5 h-3.5 shrink-0" />
+            {user.picture ? (
+              <img
+                src={user.picture}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-5 h-5 rounded-full object-cover border border-white/25 shrink-0"
+              />
+            ) : (
+              <GoogleLogo className="w-3.5 h-3.5 shrink-0" />
+            )}
             <span className="max-w-[84px] sm:max-w-[130px] truncate">{user.name}</span>
           </SpecularButton>
         ) : (
@@ -120,7 +342,10 @@ export default function GoogleLoginButton() {
             glow={1}
             followMouse
             proximity={250}
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              setError(null);
+              setModalOpen(true);
+            }}
             aria-label="Login with Google"
             className="!px-3 sm:!px-4 !py-2 text-xs sm:text-[13px] font-medium"
           >
@@ -160,13 +385,22 @@ export default function GoogleLoginButton() {
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm">
-                  <GoogleLogo className="w-5 h-5" />
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm overflow-hidden shrink-0">
+                  {user?.picture ? (
+                    <img
+                      src={user.picture}
+                      alt={user.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <GoogleLogo className="w-5 h-5" />
+                  )}
                 </div>
                 <div>
                   <h3 className="font-bstack-display font-bold text-lg text-white leading-tight">
-                    {user ? 'Member Profile' : 'Sign in with Google'}
+                    {user ? 'Google Account' : 'Sign in with Google'}
                   </h3>
                   <p className="text-xs text-[#9A9CA6]">
                     B/Stack · Bosscoder School of Technology
@@ -175,13 +409,19 @@ export default function GoogleLoginButton() {
               </div>
 
               {user ? (
-                <div className="space-y-4 pt-2">
-                  <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] p-4">
-                    <div className="text-sm font-semibold text-white">{user.name}</div>
-                    <div className="text-xs text-[#9A9CA6] mt-0.5">{user.email}</div>
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-white truncate">{user.name}</div>
+                      <div className="text-xs text-[#9A9CA6] mt-0.5 truncate">{user.email}</div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#19DC84]/15 text-[#19DC84] text-[11px] font-semibold shrink-0">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Verified</span>
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-end gap-3 pt-2">
+                  <div className="flex items-center justify-end gap-3 pt-1">
                     <SpecularButton
                       size="sm"
                       radius={999}
@@ -197,50 +437,59 @@ export default function GoogleLoginButton() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSignIn} className="space-y-3.5 pt-1">
-                  <div>
-                    <label htmlFor="google-name" className="block text-xs font-medium text-[#A7A3C7] mb-1.5">
-                      Full Name
-                    </label>
-                    <input
-                      id="google-name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Aarav Sharma"
-                      className="w-full rounded-xl border border-white/[0.14] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#4285F4]"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="google-email" className="block text-xs font-medium text-[#A7A3C7] mb-1.5">
-                      Google Email
-                    </label>
-                    <input
-                      id="google-email"
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@gmail.com"
-                      className="w-full rounded-xl border border-white/[0.14] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#4285F4]"
-                    />
-                  </div>
-                  <div className="pt-2 flex justify-end">
-                    <SpecularButton
-                      type="submit"
-                      size="md"
-                      radius={999}
-                      tint="#ffffff"
-                      tintOpacity={0.08}
-                      lineColor="#ffffff"
-                      baseColor="#525252"
-                      className="w-full font-semibold text-sm"
+                <div className="space-y-4">
+                  <p className="text-sm text-[#A1A6B3] leading-relaxed">
+                    Authenticate securely using your Google account via Google Identity Services.
+                  </p>
+
+                  {error && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-200 leading-relaxed"
                     >
+                      {error}
+                    </div>
+                  )}
+
+                  {!GOOGLE_CLIENT_ID && (
+                    <div className="rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-3 text-xs text-[#9A9CA6] flex items-start gap-2.5">
+                      <ShieldCheck className="w-4 h-4 text-[#67E8F9] shrink-0 mt-0.5" />
+                      <span>
+                        Awaiting <code className="text-white">VITE_GOOGLE_CLIENT_ID</code>. Provide your Google OAuth Client ID to activate one-click Google login.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Official SpecularButton triggering Google OAuth Popup */}
+                  <SpecularButton
+                    size="md"
+                    radius={999}
+                    tint="#ffffff"
+                    tintOpacity={0.08}
+                    lineColor="#ffffff"
+                    baseColor="#525252"
+                    disabled={loading}
+                    onClick={handleGoogleOAuthPopup}
+                    className="w-full font-semibold text-sm"
+                  >
+                    {loading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
                       <GoogleLogo className="w-4 h-4" />
-                      <span>Continue with Google</span>
-                    </SpecularButton>
-                  </div>
-                </form>
+                    )}
+                    <span>{loading ? 'Connecting to Google…' : 'Continue with Google'}</span>
+                  </SpecularButton>
+
+                  {/* Native Google Sign-In Fallback Widget when Client ID is configured */}
+                  {GOOGLE_CLIENT_ID && (
+                    <div className="pt-2 flex flex-col items-center gap-2">
+                      <span className="text-[11px] uppercase tracking-wider text-white/40">
+                        or use Google One-Click
+                      </span>
+                      <div ref={googleBtnHostRef} className="min-h-[40px] flex justify-center" />
+                    </div>
+                  )}
+                </div>
               )}
             </motion.div>
           </motion.div>
